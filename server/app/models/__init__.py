@@ -4,6 +4,7 @@ from app.models.analysis_report import AnalysisReport
 from app.models.audit_task import AuditTask
 from app.models.chat_record import ChatRecord
 from app.models.customer import Customer
+from app.models.customer_tag import CustomerTag
 from app.models.document import Document
 from app.models.document_item import DocumentItem
 from app.models.order import Order
@@ -14,6 +15,7 @@ from app.models.user import User
 __all__ = [
     "User",
     "Customer",
+    "CustomerTag",
     "ChatRecord",
     "AnalysisReport",
     "AnalysisField",
