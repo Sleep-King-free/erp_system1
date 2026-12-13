@@ -1,0 +1,36 @@
+<view class="wrap">
+  <view class="brand">
+    <view class="logo">单</view>
+    <view class="title">单据台账</view>
+    <view class="subtitle">智企盈辉</view>
+  </view>
+
+  <view class="form">
+    <view class="field">
+      <text class="label">账号</text>
+      <input
+        class="input"
+        value="{{username}}"
+        placeholder="请输入账号"
+        placeholder-class="ph"
+        bindinput="onUsername"
+      />
+    </view>
+    <view class="line"></view>
+    <view class="field">
+      <text class="label">密码</text>
+      <input
+        class="input"
+        password
+        value="{{password}}"
+        placeholder="请输入密码"
+        placeholder-class="ph"
+        bindinput="onPassword"
+      />
+    </view>
+  </view>
+
+  <button class="btn" loading="{{loading}}" bindtap="doLogin">登录</button>
+
+  <view class="tip">后端地址：{{tip}}</view>
+</view>

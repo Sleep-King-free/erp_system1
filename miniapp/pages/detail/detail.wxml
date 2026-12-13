@@ -1,0 +1,66 @@
+<view class="loading" wx:if="{{loading}}">加载中…</view>
+
+<block wx:if="{{!loading && doc}}">
+  <!-- 头部：微信式的金额卡 -->
+  <view class="head">
+    <view class="head-type {{doc.isPurchase ? 'purchase' : 'sale'}}">
+      {{doc.document_type}}
+      <text class="head-status">{{doc.statusText}}</text>
+    </view>
+    <view class="head-amount {{doc.amountEmpty ? 'empty' : ''}}">{{doc.amountText}}</view>
+    <view class="head-partner">{{doc.partner_name}}</view>
+  </view>
+
+  <!-- 单据信息 -->
+  <view class="section-title">单据信息</view>
+  <view class="card">
+    <view class="kv">
+      <text class="k">单号</text>
+      <view class="v-row" bindtap="copyNo">
+        <text class="v">{{doc.document_no}}</text>
+        <text class="copy" wx:if="{{doc.document_no !== '无单号'}}">复制</text>
+      </view>
+    </view>
+    <view class="line"></view>
+    <view class="kv">
+      <text class="k">日期</text>
+      <text class="v">{{doc.dateText}}</text>
+    </view>
+    <view class="line"></view>
+    <view class="kv">
+      <text class="k">录入时间</text>
+      <text class="v">{{doc.createdAt}}</text>
+    </view>
+    <block wx:if="{{doc.remark}}">
+      <view class="line"></view>
+      <view class="kv">
+        <text class="k">备注</text>
+        <text class="v">{{doc.remark}}</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- 明细 -->
+  <view class="section-title">明细（{{items.length}} 行）</view>
+  <view class="card" wx:if="{{items.length > 0}}">
+    <view class="item" wx:for="{{items}}" wx:key="key">
+      <view class="item-top between">
+        <text class="item-name ellipsis">{{item.product_name}}</text>
+        <text class="item-amount">{{item.amount}}</text>
+      </view>
+      <view class="item-bottom">
+        <text class="muted small">{{item.quantity}} × {{item.unit_price}}</text>
+        <text class="invalid" wx:if="{{!item.is_valid}}">数量缺失，未计入</text>
+      </view>
+    </view>
+  </view>
+  <view class="card empty-items" wx:else>
+    <text class="muted">这张单没有明细行</text>
+  </view>
+
+  <view class="safe-bottom"></view>
+</block>
+
+<view class="empty" wx:if="{{!loading && !doc}}">
+  <view class="empty-text">单据不存在或已被删除</view>
+</view>

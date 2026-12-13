@@ -1,0 +1,83 @@
+.wrap {
+  padding: 120rpx 60rpx 0;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 80rpx;
+}
+
+.logo {
+  width: 120rpx;
+  height: 120rpx;
+  line-height: 120rpx;
+  margin: 0 auto 28rpx;
+  background: #07c160;
+  color: #ffffff;
+  font-size: 56rpx;
+  border-radius: 24rpx;
+  text-align: center;
+}
+
+.title {
+  font-size: 44rpx;
+  font-weight: 600;
+}
+
+.subtitle {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: #888888;
+}
+
+.form {
+  background: #ffffff;
+  border-radius: 12rpx;
+  padding: 0 32rpx;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  height: 110rpx;
+}
+
+.label {
+  width: 120rpx;
+  color: #333333;
+}
+
+.input {
+  flex: 1;
+  height: 110rpx;
+  font-size: 30rpx;
+}
+
+.ph {
+  color: #c9c9c9;
+}
+
+.line {
+  height: 1rpx;
+  background: #ededed;
+}
+
+.btn {
+  margin-top: 60rpx;
+  background: #07c160;
+  color: #ffffff;
+  font-size: 32rpx;
+  border-radius: 12rpx;
+}
+
+.btn::after {
+  border: none;
+}
+
+.tip {
+  margin-top: 40rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #b2b2b2;
+  word-break: break-all;
+}

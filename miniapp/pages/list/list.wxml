@@ -1,0 +1,53 @@
+<!-- 顶部筛选：模仿微信顶部分类切换，横向可滑，不占用太多高度 -->
+<view class="filter">
+  <view
+    wx:for="{{types}}"
+    wx:key="*this"
+    class="filter-item {{activeType === index ? 'active' : ''}}"
+    data-index="{{index}}"
+    bindtap="onTypeChange"
+  >
+    {{item}}
+  </view>
+  <view class="count">共 {{total}} 笔</view>
+</view>
+
+<!-- 列表主体：仿微信聊天列表，一行一条，左侧标签块 + 右侧信息 -->
+<view class="list" wx:if="{{list.length > 0}}">
+  <view
+    wx:for="{{list}}"
+    wx:key="id"
+    class="row"
+    data-id="{{item.id}}"
+    bindtap="goDetail"
+    hover-class="row-hover"
+  >
+    <view class="avatar {{item.isPurchase ? 'purchase' : 'sale'}}">
+      {{item.isPurchase ? '采' : '销'}}
+    </view>
+
+    <view class="main flex-1">
+      <view class="line1 between">
+        <text class="partner ellipsis">{{item.partner_name}}</text>
+        <text class="date small muted">{{item.dateText}}</text>
+      </view>
+      <view class="line2 between">
+        <text class="no ellipsis small muted">{{item.document_no}}</text>
+        <text class="amount {{item.amountEmpty ? 'empty' : ''}}">{{item.amountText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="footer" wx:if="{{finished}}">没有更多了</view>
+  <view class="footer" wx:else>上拉加载更多</view>
+</view>
+
+<!-- 空状态 -->
+<view class="empty" wx:if="{{list.length === 0 && !loading}}">
+  <view class="empty-icon">📄</view>
+  <view class="empty-text">还没有单据</view>
+  <view class="empty-btn" bindtap="goUpload">记第一笔</view>
+</view>
+
+<!-- 首次加载中 -->
+<view class="loading" wx:if="{{loading && list.length === 0}}">加载中…</view>

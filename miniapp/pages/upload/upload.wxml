@@ -1,0 +1,175 @@
+<!-- 第一步：选图 -->
+<view class="picker" wx:if="{{stage === 'idle'}}">
+  <view class="picker-box" bindtap="chooseImage">
+    <view class="picker-plus">+</view>
+    <view class="picker-text">拍照或从相册选一张单据</view>
+    <view class="picker-sub">识别完会先给你看，你确认了才保存</view>
+  </view>
+</view>
+
+<!-- 识别中 -->
+<view class="recognizing" wx:if="{{stage === 'recognizing'}}">
+  <view class="dot-loading">
+    <view class="dot"></view>
+    <view class="dot"></view>
+    <view class="dot"></view>
+  </view>
+  <view class="recognizing-text">正在识别…</view>
+  <view class="recognizing-sub">大概需要几秒钟</view>
+</view>
+
+<!-- 已出结果：图片缩略 + 可编辑表单 -->
+<view class="result" wx:if="{{stage === 'done'}}">
+  <view class="thumb-row">
+    <image class="thumb" src="{{imagePath}}" mode="aspectFill" bindtap="previewImage" />
+    <view class="thumb-info flex-1">
+      <view class="thumb-title">已识别，请核对</view>
+      <view class="thumb-sub">下面每一项都可以改，改了再保存</view>
+    </view>
+    <view class="retake" bindtap="retake">重选</view>
+  </view>
+
+  <!-- 单据头 -->
+  <view class="card">
+    <view class="form-row">
+      <text class="form-label">类型</text>
+      <view class="seg">
+        <view
+          class="seg-item {{form.document_type === '采购单' ? 'on' : ''}}"
+          data-index="0"
+          bindtap="onTypeSelect"
+        >采购单</view>
+        <view
+          class="seg-item {{form.document_type === '销售单' ? 'on' : ''}}"
+          data-index="1"
+          bindtap="onTypeSelect"
+        >销售单</view>
+      </view>
+    </view>
+    <view class="line"></view>
+
+    <view class="form-row">
+      <text class="form-label">单位</text>
+      <input
+        class="form-input"
+        value="{{form.partner_name}}"
+        data-field="partner_name"
+        bindinput="onField"
+        placeholder="往来单位名称"
+        placeholder-class="ph"
+      />
+    </view>
+    <view class="line"></view>
+
+    <picker mode="date" value="{{form.document_date}}" bindchange="onDate">
+      <view class="form-row">
+        <text class="form-label">日期</text>
+        <view class="form-input {{form.document_date ? '' : 'ph'}}">
+          {{form.document_date || '选择日期'}}
+        </view>
+      </view>
+    </picker>
+    <view class="line"></view>
+
+    <view class="form-row">
+      <text class="form-label">单号</text>
+      <input
+        class="form-input"
+        value="{{form.document_no}}"
+        data-field="document_no"
+        bindinput="onField"
+        placeholder="可不填"
+        placeholder-class="ph"
+      />
+    </view>
+    <view class="line"></view>
+
+    <view class="form-row">
+      <text class="form-label">合计</text>
+      <input
+        class="form-input amount-input"
+        type="digit"
+        value="{{form.total_amount}}"
+        data-field="total_amount"
+        bindinput="onField"
+        placeholder="0.00"
+        placeholder-class="ph"
+      />
+    </view>
+  </view>
+
+  <!-- 明细 -->
+  <view class="section-title between">
+    <text>明细（{{items.length}} 行）</text>
+    <text class="add-item" bindtap="addItem">+ 加一行</text>
+  </view>
+
+  <view class="card" wx:if="{{items.length > 0}}">
+    <view class="item" wx:for="{{items}}" wx:key="key">
+      <view class="item-head between">
+        <text class="item-idx">第 {{index + 1}} 行</text>
+        <text class="item-del" data-index="{{index}}" bindtap="removeItem">删除</text>
+      </view>
+      <view class="item-row">
+        <text class="item-label">品名</text>
+        <input
+          class="item-input"
+          value="{{item.product_name}}"
+          data-index="{{index}}"
+          data-field="product_name"
+          bindinput="onItemField"
+          placeholder="品名"
+          placeholder-class="ph"
+        />
+      </view>
+      <view class="item-row">
+        <text class="item-label">数量</text>
+        <input
+          class="item-input"
+          type="digit"
+          value="{{item.quantity}}"
+          data-index="{{index}}"
+          data-field="quantity"
+          bindinput="onItemField"
+          placeholder="0"
+          placeholder-class="ph"
+        />
+        <text class="item-label mid">单价</text>
+        <input
+          class="item-input"
+          type="digit"
+          value="{{item.unit_price}}"
+          data-index="{{index}}"
+          data-field="unit_price"
+          bindinput="onItemField"
+          placeholder="0.00"
+          placeholder-class="ph"
+        />
+      </view>
+      <view class="item-row">
+        <text class="item-label">金额</text>
+        <input
+          class="item-input"
+          type="digit"
+          value="{{item.amount}}"
+          data-index="{{index}}"
+          data-field="amount"
+          bindinput="onItemField"
+          placeholder="0.00"
+          placeholder-class="ph"
+        />
+      </view>
+    </view>
+  </view>
+
+  <view class="card empty-items" wx:else>
+    <text class="muted">这张单还没有明细行</text>
+    <text class="add-item" bindtap="addItem">+ 加一行</text>
+  </view>
+
+  <!-- 保存 -->
+  <view class="save-bar">
+    <button class="save-btn" loading="{{saving}}" bindtap="save">确认保存</button>
+  </view>
+  <view class="safe-bottom"></view>
+</view>

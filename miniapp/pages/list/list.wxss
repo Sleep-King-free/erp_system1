@@ -1,0 +1,160 @@
+/* 筛选条 */
+.filter {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 24rpx;
+  background: #ffffff;
+  border-bottom: 1rpx solid #e5e5e5;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.filter-item {
+  padding: 10rpx 24rpx;
+  margin-right: 16rpx;
+  font-size: 26rpx;
+  color: #666666;
+  border-radius: 30rpx;
+  background: #f2f2f2;
+}
+
+.filter-item.active {
+  background: #07c160;
+  color: #ffffff;
+}
+
+.count {
+  margin-left: auto;
+  font-size: 24rpx;
+  color: #b2b2b2;
+}
+
+/* 列表：白底、行与行之间 1rpx 分割线，从左边 100rpx 开始，和微信一致 */
+.list {
+  background: #ffffff;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  padding: 26rpx 24rpx;
+  position: relative;
+}
+
+/* 分割线不顶到最左边 —— 微信列表的特征 */
+.row::after {
+  content: '';
+  position: absolute;
+  left: 116rpx;
+  right: 0;
+  bottom: 0;
+  height: 1rpx;
+  background: #ededed;
+}
+
+.row:last-child::after {
+  display: none;
+}
+
+.row-hover {
+  background: #f5f5f5;
+}
+
+.avatar {
+  width: 72rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  border-radius: 12rpx;
+  text-align: center;
+  font-size: 30rpx;
+  color: #ffffff;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.avatar.purchase {
+  background: #576b95; /* 微信蓝，区分采购 */
+}
+
+.avatar.sale {
+  background: #07c160;
+}
+
+.main {
+  overflow: hidden;
+}
+
+.line1 {
+  margin-bottom: 8rpx;
+}
+
+.partner {
+  font-size: 32rpx;
+  color: #191919;
+  max-width: 380rpx;
+}
+
+.date {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.line2 {
+}
+
+.no {
+  max-width: 400rpx;
+}
+
+.amount {
+  font-size: 28rpx;
+  color: #191919;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.amount.empty {
+  color: #fa9d3b;
+  font-size: 24rpx;
+}
+
+.footer {
+  text-align: center;
+  padding: 30rpx;
+  font-size: 24rpx;
+  color: #b2b2b2;
+}
+
+/* 空状态 */
+.empty {
+  padding-top: 200rpx;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 96rpx;
+  margin-bottom: 24rpx;
+}
+
+.empty-text {
+  color: #999999;
+  font-size: 28rpx;
+  margin-bottom: 40rpx;
+}
+
+.empty-btn {
+  display: inline-block;
+  padding: 20rpx 60rpx;
+  background: #07c160;
+  color: #ffffff;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+}
+
+.loading {
+  text-align: center;
+  padding: 60rpx;
+  color: #b2b2b2;
+  font-size: 26rpx;
+}
