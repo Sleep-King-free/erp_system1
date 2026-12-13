@@ -1,0 +1,155 @@
+/* 头部金额卡 */
+.head {
+  background: #ffffff;
+  padding: 48rpx 32rpx 40rpx;
+  text-align: center;
+  margin-bottom: 16rpx;
+}
+
+.head-type {
+  display: inline-block;
+  padding: 6rpx 20rpx;
+  font-size: 22rpx;
+  color: #ffffff;
+  border-radius: 6rpx;
+  margin-bottom: 24rpx;
+}
+
+.head-type.purchase {
+  background: #576b95;
+}
+
+.head-type.sale {
+  background: #07c160;
+}
+
+.head-status {
+  margin-left: 12rpx;
+  opacity: 0.85;
+}
+
+.head-amount {
+  font-size: 64rpx;
+  font-weight: 600;
+  color: #191919;
+  line-height: 1.2;
+}
+
+.head-amount.empty {
+  font-size: 44rpx;
+  color: #fa9d3b;
+}
+
+.head-partner {
+  margin-top: 16rpx;
+  font-size: 28rpx;
+  color: #888888;
+}
+
+/* 键值行 */
+.kv {
+  display: flex;
+  align-items: center;
+  min-height: 96rpx;
+  padding: 0 24rpx;
+}
+
+.k {
+  width: 180rpx;
+  font-size: 28rpx;
+  color: #888888;
+  flex-shrink: 0;
+}
+
+.v-row {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.v {
+  flex: 1;
+  font-size: 28rpx;
+  color: #191919;
+  word-break: break-all;
+}
+
+.copy {
+  font-size: 24rpx;
+  color: #576b95;
+  margin-left: 16rpx;
+  flex-shrink: 0;
+}
+
+.line {
+  height: 1rpx;
+  background: #ededed;
+  margin-left: 24rpx;
+}
+
+/* 明细行 */
+.item {
+  padding: 24rpx;
+  position: relative;
+}
+
+.item::after {
+  content: '';
+  position: absolute;
+  left: 24rpx;
+  right: 0;
+  bottom: 0;
+  height: 1rpx;
+  background: #ededed;
+}
+
+.item:last-child::after {
+  display: none;
+}
+
+.item-name {
+  font-size: 30rpx;
+  color: #191919;
+  max-width: 440rpx;
+}
+
+.item-amount {
+  font-size: 30rpx;
+  color: #191919;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.item-bottom {
+  display: flex;
+  align-items: center;
+  margin-top: 10rpx;
+}
+
+.invalid {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: #fa9d3b;
+}
+
+.empty-items {
+  padding: 40rpx 24rpx;
+  text-align: center;
+}
+
+.loading {
+  text-align: center;
+  padding: 100rpx;
+  color: #b2b2b2;
+  font-size: 26rpx;
+}
+
+.empty {
+  padding-top: 200rpx;
+  text-align: center;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #999999;
+}

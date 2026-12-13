@@ -1,0 +1,72 @@
+/* app.wxss —— 全局样式
+ *
+ * 这一整套配色和间距是照微信本身来的：
+ *   页面底色 #ededed（微信聊天列表的背景就是它）
+ *   卡片白底、圆角 8rpx、无阴影
+ *   主色用微信绿 #07c160，不正红不正蓝，避免了"后台管理系统"的观感
+ * 图上明确要求「不要做成普通的后台表格」，所以全程不用 <table> 式排版，
+ * 一律用「列表行 + 分割线」的形态。
+ */
+
+page {
+  background-color: #ededed;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 30rpx;
+  color: #191919;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 常用工具类 */
+.flex {
+  display: flex;
+}
+
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-center {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  color: #888888;
+}
+
+.small {
+  font-size: 24rpx;
+}
+
+/* 微信式分区标题（对应微信的 A-Z 索引条那种灰色小标题） */
+.section-title {
+  padding: 24rpx 32rpx 12rpx;
+  font-size: 24rpx;
+  color: #888888;
+}
+
+/* 白底卡片 */
+.card {
+  background: #ffffff;
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+
+/* 页面底部安全区，防止内容被小黑条挡住 */
+.safe-bottom {
+  height: env(safe-area-inset-bottom);
+}
