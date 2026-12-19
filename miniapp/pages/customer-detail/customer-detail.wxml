@@ -8,6 +8,25 @@
     <view class="name">{{customer.name}}</view>
     <text class="level">{{customer.importance}}</text>
   </view>
+  <view class="chat">
+    <button class="chat-link" bindtap="toggleChat">{{chatOpen ? '收起聊天记录' : '查看或录入聊天记录'}}</button>
+    <block wx:if="{{chatOpen}}">
+      <textarea placeholder="输入或粘贴聊天内容，每次保存为一条" maxlength="5000" value="{{draft}}" bindinput="editChat" disabled="{{saving}}" />
+      <view class="chat-bar">{{draft.length}} / 5000
+        <button size="mini" type="primary" loading="{{saving}}" disabled="{{reading || saving || chatError.length > 0}}" bindtap="saveChat">保存记录</button>
+      </view>
+      <input placeholder="搜索该客户的聊天内容" value="{{query}}" bindinput="filterChats" />
+      <view wx:if="{{reading}}" class="chat-meta">正在读取…</view>
+      <view wx:elif="{{chatError}}" class="chat-meta">{{chatError}}<button size="mini" bindtap="readChats">刷新记录</button></view>
+      <view wx:elif="{{!visibleChats.length}}" class="chat-meta">{{chats.length ? '没有匹配的记录' : '暂无聊天记录'}}</view>
+      <block wx:else>
+        <view wx:for="{{visibleChats}}" wx:key="id">
+          <view class="chat-meta">{{item.time}}</view>
+          <text selectable class="chat-bubble">{{item.content}}</text>
+        </view>
+      </block>
+    </block>
+  </view>
   <view class="section-title">基本资料</view>
   <view class="fields">
     <view class="field"><text class="label">联系人</text><text class="value" selectable>{{customer.contact}}</text></view>

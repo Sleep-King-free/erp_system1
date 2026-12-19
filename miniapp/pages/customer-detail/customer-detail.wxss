@@ -14,3 +14,13 @@
 .order-sales { margin-top: 12rpx; color: #777; font-size: 26rpx; overflow-wrap: break-word; }
 .order-state { padding: 32rpx 0; text-align: center; color: #777; font-size: 26rpx; }
 .more-orders { margin: 20rpx 0; font-size: 28rpx; color: #26703d; }
+
+.chat { background:#fff; padding:0 32rpx 28rpx; }
+.chat .chat-link { width:100%; background:#eaf7ef; color:#12693f; font-size:29rpx; }
+.chat textarea,.chat input { background:#f5f6f7; box-sizing:border-box; width:100%; padding:18rpx; border-radius:12rpx; margin-top:24rpx; font-size:28rpx; }
+.chat textarea { height:180rpx; }
+.chat input { height:78rpx; }
+.chat-bar { display:flex; align-items:center; justify-content:space-between; color:#666; font-size:24rpx; margin-top:16rpx; }
+.chat-bar button { margin:0; }
+.chat-meta { margin:24rpx 0 10rpx; color:#686868; font-size:24rpx; }
+.chat-bubble { display:inline-block; background:#eaf7ef; padding:18rpx; max-width:90%; border-radius:0 16rpx 16rpx; white-space:pre-wrap; word-break:break-all; font-size:29rpx; }

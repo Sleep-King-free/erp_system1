@@ -2,6 +2,8 @@ const { request } = require('../../utils/request');
 
 Page({
   data: {
+    chatOpen: false, saving: false, reading: false, chatError: '',
+    draft: '', query: '', chats: [], visibleChats: [],
     customer: null, loading: true, error: '',
     orders: [], orderPage: 0, orderTotal: 0,
     orderLoading: false, orderError: '', ordersFinished: false,
@@ -17,7 +19,7 @@ Page({
       this.setData({ customer: null, loading: false, error: '客户编号无效，请返回列表重新选择' });
       return;
     }
-    if (this.pending || this.data.orderLoading) return;
+    if (this.data.saving || this.data.reading || this.pending || this.data.orderLoading) return;
     this.pending = true;
     this.setData({ loading: true, error: '', customer: null,
       orders: [], orderPage: 0, orderTotal: 0, orderError: '', ordersFinished: false });
@@ -34,6 +36,7 @@ Page({
         source: result.source || '未填写',
         importance: result.importance_level || '未填写',
       } });
+      if (this.data.chatOpen) this.readChats();
       await this.loadOrders(1);
     } catch (error) {
       this.setData({ error: error.message || '客户资料加载失败，请重试' });
@@ -66,6 +69,57 @@ Page({
     } catch (error) {
       this.setData({ orderError: error.message || '订单加载失败，请重试' });
     } finally { this.setData({ orderLoading: false }); }
+  },
+
+  toggleChat() {
+    if (this.data.saving || this.data.reading) return;
+    this.setData({ chatOpen: !this.data.chatOpen });
+    if (this.data.chatOpen) return this.readChats();
+  },
+
+  filterChats(e) {
+    const query = e.detail.value.trim().toLowerCase();
+    this.setData({ query: e.detail.value, visibleChats: this.data.chats.filter(r =>
+      r.content.toLowerCase().includes(query)) });
+  },
+
+  editChat(e) { this.setData({ draft: e.detail.value }); },
+
+  async readChats() {
+    if (this.data.saving || this.data.reading || !this.data.customer) return;
+    this.setData({ reading: true, chatError: '' });
+    const id = Number(this.customerId);
+    try {
+      const rows = await request({ url: '/chat-records', data: { customer_id: id }, loading: false });
+      if (!Array.isArray(rows) || rows.some(r => !r || r.customer_id !== id || typeof r.content !== 'string')) {
+        throw new Error('聊天记录异常，请重新加载');
+      }
+      const chats = rows.map(r => ({ id: r.id, content: r.content,
+        time: (r.occurred_at || '').replace('T',' ').slice(0,16) })).reverse();
+      this.setData({ chats });
+      this.filterChats({ detail: { value: this.data.query } });
+    } catch (e) {
+      this.setData({ chatError: e.message || '读取失败' });
+    } finally { this.setData({ reading: false }); }
+  },
+
+  async saveChat() {
+    if (this.data.saving || this.data.reading || this.data.chatError || !this.data.customer) return;
+    const content = this.data.draft.trim();
+    if (!content) return wx.showToast({ title: '请填写聊天内容', icon: 'none' });
+    this.setData({ saving: true });
+    const id = Number(this.customerId);
+    try {
+      const row = await request({ url: '/chat-records', method: 'POST',
+        data: { customer_id: id, content, channel: '手动录入' } });
+      if (!row || !row.id || row.customer_id !== id) throw new Error();
+      this.setData({ draft: '', query: '' });
+      wx.showToast({ title: '已保存' });
+    } catch (e) {
+      this.setData({ chatError: '保存结果未确认，草稿已保留。请刷新记录核对后再提交。' });
+      return;
+    } finally { this.setData({ saving: false }); }
+    await this.readChats();
   },
 
   moreOrders() {
