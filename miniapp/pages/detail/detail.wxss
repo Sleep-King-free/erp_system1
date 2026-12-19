@@ -153,3 +153,16 @@
   font-size: 28rpx;
   color: #999999;
 }
+
+.edit-button { margin: 24rpx; font-size: 28rpx; color: #26703d; }
+.edit-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: flex; align-items: center; justify-content: center; }
+.edit-dialog { width: 90%; background: white; border-radius: 20rpx; padding: 28rpx; box-sizing: border-box; }
+.edit-title { font-size: 34rpx; font-weight: bold; margin-bottom: 20rpx; }
+.edit-fields { height: 58vh; }
+.edit-label { margin: 20rpx 0 10rpx; color: #666; }
+.edit-fields input, .edit-fields textarea, .edit-date { background: #f4f4f4; padding: 16rpx; border-radius: 8rpx; }
+.edit-fields textarea { width: 100%; box-sizing: border-box; height: 140rpx; }
+.edit-note { font-size: 24rpx; color: #777; margin-top: 20rpx; }
+.edit-error { color: #b42318; margin-top: 16rpx; }
+.edit-actions { display: flex; gap: 20rpx; margin-top: 24rpx; }
+.edit-actions button { flex: 1; font-size: 28rpx; }

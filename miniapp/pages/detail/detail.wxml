@@ -12,6 +12,7 @@
   </view>
 
   <!-- 单据信息 -->
+  <button class="edit-button" bindtap="startEdit">编辑单据</button>
   <view class="section-title">单据信息</view>
   <view class="card">
     <view class="kv">
@@ -63,4 +64,28 @@
 
 <view class="empty" wx:if="{{!loading && !doc}}">
   <view class="empty-text">单据不存在或已被删除</view>
+</view>
+
+<view class="edit-mask" wx:if="{{editing}}">
+  <view class="edit-dialog">
+    <view class="edit-title">编辑单据</view>
+    <scroll-view scroll-y class="edit-fields">
+      <view class="edit-label">类型</view>
+      <input value="{{editForm.document_type}}" data-field="document_type" maxlength="20" bindinput="onEditField" disabled="{{saving}}" />
+      <view class="edit-label">往来单位</view>
+      <input value="{{editForm.partner_name}}" data-field="partner_name" maxlength="100" bindinput="onEditField" disabled="{{saving}}" />
+      <view class="edit-label">单号（可留空）</view>
+      <input value="{{editForm.document_no}}" data-field="document_no" maxlength="50" bindinput="onEditField" disabled="{{saving}}" />
+      <view class="edit-label">日期</view>
+      <picker mode="date" value="{{editForm.document_date}}" data-field="document_date" bindchange="onEditField" disabled="{{saving}}"><view class="edit-date">{{editForm.document_date || '请选择日期'}}</view></picker>
+      <view class="edit-label">合计（可留空）</view>
+      <input type="digit" value="{{editForm.total_amount}}" data-field="total_amount" bindinput="onEditField" disabled="{{saving}}" />
+      <view class="edit-label">已确认 <switch checked="{{editForm.status === 'CONFIRMED'}}" bindchange="onEditStatus" disabled="{{saving}}" /></view>
+      <view class="edit-label">备注</view>
+      <textarea value="{{editForm.remark}}" data-field="remark" maxlength="2000" bindinput="onEditField" disabled="{{saving}}" />
+      <view class="edit-note">本次仅修改单据基本信息，明细金额不会随合计自动改变。</view>
+      <view class="edit-error" wx:if="{{editError}}">{{editError}}</view>
+    </scroll-view>
+    <view class="edit-actions"><button bindtap="cancelEdit" disabled="{{saving}}">取消</button><button type="primary" bindtap="saveEdit" loading="{{saving}}" disabled="{{saving}}">保存修改</button></view>
+  </view>
 </view>

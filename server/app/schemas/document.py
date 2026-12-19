@@ -8,6 +8,7 @@
 """
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -78,6 +79,20 @@ class DocumentCreate(BaseModel):
 
 
 # ---------- 查询接口（输出侧） ----------
+
+
+class DocumentUpdate(BaseModel):
+    """替换可编辑主表字段；不接受明细、创建人和创建时间。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    document_type: str = Field(min_length=1, max_length=20)
+    document_no: str | None = Field(max_length=50)
+    document_date: date | None
+    partner_name: str = Field(min_length=1, max_length=100)
+    total_amount: Decimal | None = Field(ge=0, max_digits=14, decimal_places=2, allow_inf_nan=False)
+    status: Literal["PENDING", "CONFIRMED"]
+    remark: str | None
 
 
 class DocumentItemDetailOut(BaseModel):

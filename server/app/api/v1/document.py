@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.db.session import get_db
 from app.models import Document, DocumentItem
@@ -14,6 +15,7 @@ from app.schemas.document import (
     DocumentOut,
     DocumentPageOut,
     DocumentRecognizedOut,
+    DocumentUpdate,
 )
 from app.services.ocr_service import OcrError, recognize_document
 
@@ -177,6 +179,34 @@ def create_document(payload: DocumentCreate, db: Session = Depends(get_db)):
         .where(DocumentItem.document_id == document.id)
         .order_by(DocumentItem.line_no, DocumentItem.id)
     ).all()
+    return detail
+
+
+@router.put("/documents/{document_id}", response_model=DocumentDetailOut)
+def update_document(document_id: int, payload: DocumentUpdate, db: Session = Depends(get_db)):
+    """人工修改单据主表，保留原 ID、创建信息和所有明细。"""
+    document = db.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="单据不存在")
+    values = payload.model_dump()
+    values["document_no"] = _clean_text(payload.document_no)
+    values["remark"] = _clean_text(payload.remark)
+    if values["document_no"] and db.scalar(select(Document.id).where(
+        Document.document_no == values["document_no"], Document.id != document_id
+    )):
+        raise HTTPException(status_code=409, detail="单据编号已存在，请换一个编号")
+    for field, value in values.items():
+        setattr(document, field, value)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="保存冲突，请刷新单据后重试") from exc
+    db.refresh(document)
+    detail = DocumentDetailOut.model_validate(document)
+    detail.items = db.scalars(select(DocumentItem).where(
+        DocumentItem.document_id == document_id
+    ).order_by(DocumentItem.line_no, DocumentItem.id)).all()
     return detail
 
 
