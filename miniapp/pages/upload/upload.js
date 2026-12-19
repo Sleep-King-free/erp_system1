@@ -1,5 +1,6 @@
 // pages/upload/upload.js
 const { request, uploadFile } = require('../../utils/request');
+const { normalizeDocumentDate } = require('../../utils/document-date');
 
 Page({
   data: {
@@ -70,7 +71,8 @@ Page({
           stage: 'done',
           form: {
             document_type: res.document_type || '采购单',
-            document_date: res.document_date || '',
+            document_date: normalizeDocumentDate(res.document_date) === null
+              ? res.document_date : normalizeDocumentDate(res.document_date),
             partner_name: res.partner_name || '',
             document_no: '',
             total_amount: res.total_amount || '',
@@ -171,12 +173,18 @@ Page({
       return;
     }
 
-    this.setData({ saving: true });
+    const documentDate = normalizeDocumentDate(form.document_date);
+    if (documentDate === null) {
+      wx.showToast({ title: '日期无效，请重新选择日期', icon: 'none' });
+      return;
+    }
+
+    this.setData({ saving: true, 'form.document_date': documentDate });
 
     // 后端 DocumentCreate 的字段，数值全部传字符串（后端自己转 Decimal）
     const payload = {
       document_type: form.document_type,
-      document_date: form.document_date || null,
+      document_date: documentDate || null,
       partner_name: form.partner_name,
       document_no: form.document_no || null,
       total_amount: form.total_amount,

@@ -22,8 +22,8 @@
     bindtap="goDetail"
     hover-class="row-hover"
   >
-    <view class="avatar {{item.isPurchase ? 'purchase' : 'sale'}}">
-      {{item.isPurchase ? '采' : '销'}}
+    <view class="avatar {{item.typeClass}}">
+      {{item.typeLabel}}
     </view>
 
     <view class="main flex-1">
@@ -32,7 +32,7 @@
         <text class="date small muted">{{item.dateText}}</text>
       </view>
       <view class="line2 between">
-        <text class="no ellipsis small muted">{{item.document_no}}</text>
+        <text class="no ellipsis small muted">{{item.document_type || '未分类'}} · {{item.document_no}}</text>
         <text class="amount {{item.amountEmpty ? 'empty' : ''}}">{{item.amountText}}</text>
       </view>
     </view>

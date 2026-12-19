@@ -81,6 +81,10 @@
   background: #07c160;
 }
 
+.avatar.other {
+  background: #777777;
+}
+
 .main {
   overflow: hidden;
 }

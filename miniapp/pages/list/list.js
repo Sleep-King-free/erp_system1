@@ -66,11 +66,14 @@ Page({
   // 把原始数据加工成列表要显示的样子
   decorate(raw) {
     const isPurchase = raw.document_type === '采购单';
+    const isSale = raw.document_type === '销售单';
     return {
       id: raw.id,
       document_no: raw.document_no || '无单号',
       document_type: raw.document_type || '',
       isPurchase,
+      typeClass: isPurchase ? 'purchase' : isSale ? 'sale' : 'other',
+      typeLabel: isPurchase ? '采' : isSale ? '销' : raw.document_type === '询价函' ? '询' : '单',
       partner_name: raw.partner_name || '未填往来单位',
       dateText: raw.document_date || '未填日期',
       amountText: raw.total_amount == null ? '金额待补' : '¥ ' + raw.total_amount,
