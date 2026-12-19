@@ -1,0 +1,23 @@
+<view class="search-area">
+  <input class="search" placeholder="搜索客户姓名" value="{{keyword}}" bindinput="onSearch" />
+</view>
+<view class="state" wx:if="{{loading}}">正在加载客户…</view>
+<view class="state" wx:elif="{{error}}">
+  <view>{{error}}</view>
+  <button class="retry" bindtap="loadCustomers">重新加载</button>
+</view>
+<block wx:else>
+  <view class="count">共 {{visible.length}} 位客户</view>
+  <view class="row" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="goCustomer" hover-class="weui-cell_active">
+    <view class="avatar">{{item.initial}}</view>
+    <view class="info">
+      <view class="name-line">
+        <text class="name">{{item.name}}</text>
+        <text class="level {{item.importance === 'VIP' ? 'vip' : ''}}">{{item.importance}}</text>
+      </view>
+      <view class="meta" wx:if="{{item.contact}}">联系人：{{item.contact}}</view>
+      <view class="meta">{{item.industry || '未填写行业'}}</view>
+    </view>
+  </view>
+  <view class="state" wx:if="{{visible.length === 0}}">{{customers.length === 0 ? '当前账号下暂无客户' : '没有匹配的客户'}}</view>
+</block>

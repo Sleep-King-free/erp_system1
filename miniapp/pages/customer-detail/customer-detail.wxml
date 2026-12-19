@@ -1,0 +1,19 @@
+<view class="state" wx:if="{{loading}}">正在加载客户资料…</view>
+<view class="state" wx:elif="{{error}}">
+  <view>{{error}}</view>
+  <button class="retry" bindtap="loadCustomer">重新加载</button>
+</view>
+<block wx:elif="{{customer}}">
+  <view class="heading">
+    <view class="name">{{customer.name}}</view>
+    <text class="level">{{customer.importance}}</text>
+  </view>
+  <view class="section-title">基本资料</view>
+  <view class="fields">
+    <view class="field"><text class="label">联系人</text><text class="value" selectable>{{customer.contact}}</text></view>
+    <view class="field"><text class="label">电话</text><text class="value" selectable>{{customer.phone}}</text></view>
+    <view class="field"><text class="label">行业</text><text class="value">{{customer.industry}}</text></view>
+    <view class="field"><text class="label">客户来源</text><text class="value">{{customer.source}}</text></view>
+    <view class="field"><text class="label">重要性等级</text><text class="value">{{customer.importance}}</text></view>
+  </view>
+</block>

@@ -3,7 +3,9 @@
     "pages/login/login",
     "pages/list/list",
     "pages/upload/upload",
-    "pages/detail/detail"
+    "pages/detail/detail",
+    "pages/customers/customers",
+    "pages/customer-detail/customer-detail"
   ],
   "window": {
     "backgroundTextStyle": "light",
@@ -18,6 +20,10 @@
     "backgroundColor": "#ffffff",
     "borderStyle": "black",
     "list": [
+      {
+        "pagePath": "pages/customers/customers",
+        "text": "客户"
+      },
       {
         "pagePath": "pages/list/list",
         "text": "单据"
