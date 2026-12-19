@@ -16,4 +16,18 @@
     <view class="field"><text class="label">客户来源</text><text class="value">{{customer.source}}</text></view>
     <view class="field"><text class="label">重要性等级</text><text class="value">{{customer.importance}}</text></view>
   </view>
+  <view class="section-title">订单记录{{orderPage > 0 ? '（共 ' + orderTotal + ' 笔）' : ''}}</view>
+  <view class="orders">
+    <view class="order" wx:for="{{orders}}" wx:key="id">
+      <view class="order-top"><text>{{item.date}}</text><text class="order-amount">¥ {{item.amount}}</text></view>
+      <view class="order-sales">跟进业务员：{{item.salesName}}</view>
+    </view>
+    <view class="order-state" wx:if="{{orderLoading}}">正在加载订单…</view>
+    <view class="order-state" wx:elif="{{orderError}}">
+      <view>{{orderError}}</view><button class="retry" bindtap="moreOrders">重试订单查询</button>
+    </view>
+    <view class="order-state" wx:elif="{{orders.length === 0}}">暂无订单记录</view>
+    <button class="more-orders" wx:elif="{{!ordersFinished}}" bindtap="moreOrders">加载更多</button>
+    <view class="order-state" wx:else>已显示全部订单</view>
+  </view>
 </block>

@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401  导入模型以注册到 Base.metadata，供 create_all 建表
-from app.api.v1 import audit, auth, chat, customer, document, report, tag
+from app.api.v1 import audit, auth, chat, customer, document, order, report, tag
 from app.db.session import Base, engine, get_db
 
 
@@ -37,6 +37,7 @@ app.include_router(report.router)
 app.include_router(tag.router)
 app.include_router(audit.router)
 app.include_router(document.router)  # 队友：单据模块
+app.include_router(order.router)  # 队友：订单查询
 
 
 @app.get("/")

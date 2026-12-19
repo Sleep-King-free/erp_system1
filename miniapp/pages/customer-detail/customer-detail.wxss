@@ -7,3 +7,10 @@
 .value { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .state { padding: 100rpx 32rpx; text-align: center; color: #777; }
 .retry { margin-top: 32rpx; background: #07c160; color: #fff; font-size: 28rpx; }
+.orders { background: #fff; padding: 0 32rpx; margin-bottom: 40rpx; }
+.order { padding: 28rpx 0; border-bottom: 1rpx solid #eee; }
+.order-top { display: flex; justify-content: space-between; gap: 24rpx; }
+.order-amount { font-weight: 600; overflow-wrap: break-word; }
+.order-sales { margin-top: 12rpx; color: #777; font-size: 26rpx; overflow-wrap: break-word; }
+.order-state { padding: 32rpx 0; text-align: center; color: #777; font-size: 26rpx; }
+.more-orders { margin: 20rpx 0; font-size: 28rpx; color: #26703d; }
