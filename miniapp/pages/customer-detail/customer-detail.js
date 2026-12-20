@@ -68,16 +68,29 @@ Page({
         url: '/customers/' + this.customerId + '/orders',
         data: { page, page_size: 20 },
       });
-      if (!result || !Array.isArray(result.items) || !Number.isInteger(result.total) || result.total < 0) {
+      if (!result || !Array.isArray(result.items) || !Number.isInteger(result.total) || result.total < 0 ||
+          result.page !== page || result.page_size !== 20 || result.items.length > result.page_size) {
         throw new Error('订单数据返回异常，请重试');
+      }
+      const previous = page === 1 ? [] : this.data.orders;
+      const seen = new Set(previous.map(order => order.id));
+      for (const item of result.items) {
+        if (!item || item.customer_id !== Number(this.customerId) || !Number.isInteger(item.id)) {
+          throw new Error('订单与客户不匹配，请重试');
+        }
+        if (seen.has(item.id)) throw new Error('订单列表已变化，请下拉刷新');
+        seen.add(item.id);
+      }
+      if (seen.size > result.total || (!result.items.length && seen.size < result.total)) {
+        throw new Error('订单数量异常，请下拉刷新');
       }
       const incoming = result.items.map((item) => ({
         id: item.id,
         amount: item.amount == null ? '未填写' : String(item.amount),
         date: item.order_date || '未填写日期',
-        salesName: item.sales_name || '未填写业务员',
+        salesName: item.sales_name || (item.sales_id ? '#' + item.sales_id : '未填写业务员'),
       }));
-      const orders = page === 1 ? incoming : this.data.orders.concat(incoming);
+      const orders = previous.concat(incoming);
       this.setData({ orders, orderPage: page, orderTotal: result.total,
         ordersFinished: orders.length >= result.total || incoming.length === 0 });
     } catch (error) {

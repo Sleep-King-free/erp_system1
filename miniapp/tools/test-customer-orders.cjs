@@ -12,8 +12,15 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../pages/customer-detai
     if (!options.url.endsWith('/orders')) return { id: 7, name: '模拟客户' };
     if (mode === 'fail') throw new Error('订单查询失败');
     if (mode === 'invalid') return { items: [] };
-    if (mode === 'empty') return { total: 0, items: [] };
-    return { total: 2, items: [{ id: options.data.page, amount: '123.45', order_date: '2026-01-02', sales_name: '模拟业务员' }] };
+    const meta = { page: options.data.page, page_size: 20 };
+    if (mode === 'empty') return { ...meta, total: 0, items: [] };
+    if (mode === 'gap') return { ...meta, total: 2, items: [] };
+    if (mode === 'wrongPage') meta.page++;
+    return { ...meta, total: 2, items: [{
+      id: mode === 'duplicate' ? 1 : meta.page, customer_id: mode === 'foreign' ? 8 : 7,
+      amount: '123.45', order_date: '2026-01-02', sales_id: 4,
+      sales_name: meta.page === 1 ? '模拟业务员' : null,
+    }] };
   } }),
   wx: { stopPullDownRefresh: () => { stopRefresh = true; } },
 });
@@ -30,9 +37,17 @@ page.setData = function (patch) { Object.assign(this.data, patch); };
   assert.equal(page.data.orderPage, 1);
   assert.equal(page.data.orderError, '订单查询失败');
   assert.equal(page.data.customer.name, '模拟客户');
+  for (mode of ['foreign', 'wrongPage', 'duplicate', 'gap']) {
+    await page.moreOrders();
+    assert.ok(page.data.orderError, mode);
+    assert.equal(page.data.orders.length, 1);
+    assert.equal(page.data.orderPage, 1);
+    assert.equal(page.data.orderTotal, 2);
+  }
   mode = 'ok';
   await page.moreOrders();
   assert.equal(page.data.orders.length, 2);
+  assert.equal(page.data.orders[1].salesName, '#4');
   assert.equal(page.data.ordersFinished, true);
   const count = calls.length;
   await page.moreOrders();

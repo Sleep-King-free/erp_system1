@@ -11,7 +11,7 @@ async function request({url, data}) {
     importance_level:i===0?'VIP':'普通'
   }));
   if (url === '/customers/1') return {id:1,name:'甲'};
-  if (url.endsWith('/orders')) return {items:[],total:0};
+  if (url.endsWith('/orders')) return {items:[],total:0,page:1,page_size:20};
   const id = data.customer_id;
   peak = Math.max(peak, ++concurrent);
   await new Promise(resolve=>setTimeout(resolve,4));

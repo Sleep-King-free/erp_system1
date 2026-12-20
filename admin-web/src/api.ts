@@ -4,7 +4,7 @@ import {ref} from 'vue'
 
 interface User {username:string;role:string;id:number}
 export interface Customer {id:number;name:string;owner_id:number;importance_level:string;contact?:string;phone?:string;industry?:string;source?:string}
-export interface Chat {id:number;customer_id:number;content:string;occurred_at?:string}
+export interface Chat {id:number;customer_id:number;content:string;occurred_at?:string|null;channel?:string|null}
 export interface Order {id:number;customer_id:number;amount:string;order_date:string;sales_name?:string;sales_id:number}
 export const api=axios.create({baseURL:'/api/v1',timeout:12000})
 export const expired=ref<()=>void>()
