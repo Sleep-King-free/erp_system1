@@ -1,0 +1,39 @@
+:root{--el-color-primary:#116954;--el-color-primary-light-3:#328370;--el-color-primary-dark-2:#084938;--el-color-primary-light-9:#eef8f4;--el-color-primary-light-5:#82ad9f;--el-border-radius-base:9px;--ink:#132f2a;color:var(--ink);background:#f3f6f5;font:15px/1.6 "Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}button{font:inherit;cursor:pointer;border:0;background:none;padding:0;color:inherit}
+.icon{width:16px;height:16px;vertical-align:middle}h1,h2,h3,p{margin:0}h2{font-size:28px;letter-spacing:.02em}
+.login{min-height:100dvh;display:grid;grid-template-columns:46% 54%;background:white}
+.art,header{background:#103c34;color:white}.art{position:relative;background:radial-gradient(ellipse at 70% 38%,#286654,#103c34 65%,#082e28);overflow:hidden}
+.art svg{position:absolute;width:100%;height:100%;inset:0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:.07em}
+.symbol{font-size:34px;color:#ffe4a3;transform:rotate(-36deg);line-height:1}
+.art .brand,.tagline{position:absolute;left:10%;z-index:1}.art .brand{top:7%}.tagline{bottom:11%}
+.tagline h1{font-size:clamp(34px,3.3vw,60px);margin:10px 0}.tagline p{color:#c4e1d7;letter-spacing:.06em}
+.tagline small,form small{letter-spacing:.18em;font-weight:bold;color:#ffe4a3}
+.gate{display:grid;place-items:center;padding:56px 24px}
+form{width:min(100%,380px)}form small{color:#186b56}form h2{margin:14px 0 34px;font-size:32px}
+label{display:block;font-size:14px;margin:21px 0 8px}
+form .el-input,form .el-button{height:48px;width:100%;font-size:16px}
+form .el-button{margin-top:28px}form .note{text-align:center}
+.note,.err{font-size:13px;color:#647873;margin-top:16px}.err{color:#ad3425}
+.wrap{width:min(1140px,92%);margin:auto}.bar,.filters{display:flex;align-items:center;gap:16px}
+header .bar{height:74px}header span{font-size:14px;color:#c4ded6;border-left:1px solid #568177;padding-left:16px}
+.account,.end{margin-left:auto}.account button{font-size:14px;color:#d4e7df}
+.workspace{padding:36px 0}.workspace h1{font-size:27px}.workspace>.bar{margin-bottom:20px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.metrics>*,.panel{border:1px solid #e0e8e4;border-radius:15px;background:white;overflow:hidden}
+.metrics>*{text-align:left;color:#4c645e;padding:19px 24px;font-size:14px}
+.metrics strong{display:block;font-size:30px;line-height:1.4;margin-top:6px;color:var(--ink)}
+.metrics .active,.metrics .active strong{background:#155f50;color:white}
+.filters,footer{padding:20px 24px}.filters .el-input{max-width:360px}.filters .el-select{width:220px}
+.filters>*{--el-component-size:38px}.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:740px;text-align:left;font-size:14px}
+td,th{padding:16px 22px;border-bottom:1px solid #eef1ef}th{background:#f7f9f8;color:#61736f;font-size:13px;font-weight:500}
+tbody tr:hover{background:#f5fbf9}.name{display:flex;align-items:center;font-weight:600;text-align:left;gap:12px;overflow-wrap:anywhere}
+.name i{background:#e3f1eb;color:#166654;font-style:normal;min-width:36px;line-height:36px;text-align:center;border-radius:11px}
+.badge{background:#edf3f1;color:#516a64;font-size:13px;padding:4px 10px;border-radius:7px}.vip{background:#fff1cf;color:#895108}
+.link,.name:hover{color:#116954}footer,small{font-size:13px;color:#627570}
+.el-drawer__header{margin:0;border-bottom:1px solid #e7eeeb;padding-bottom:16px}
+.el-drawer__body{overflow-wrap:anywhere}.el-drawer h2{font-size:22px;margin-bottom:8px}
+dl{display:grid;grid-template-columns:104px 1fr;gap:12px}dt{color:#627570}dd{margin:0}
+h3{margin:28px 0 12px;font-size:17px}.record{margin-bottom:10px;padding:14px;background:#f3f7f6;border-radius:10px}.bubble{white-space:pre-wrap;line-height:1.8;margin-top:8px}
+@media(max-width:760px){.login{display:block}.art{height:146px}.art .brand{top:36%;left:7%}.art svg{width:210px;left:auto;right:0}.tagline,header span{display:none}.metrics{gap:6px}.metrics>*{padding:12px 8px;font-size:12px}.metrics strong{font-size:23px}.filters{flex-wrap:wrap;gap:8px;padding:12px}.filters .el-select{flex:1}.brand{font-size:18px}.workspace{padding-top:20px}.account{font-size:13px}.bar{gap:6px}}
