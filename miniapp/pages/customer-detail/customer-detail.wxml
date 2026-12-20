@@ -16,31 +16,38 @@
     <view class="level-note" wx:if="{{levelSaving}}">正在保存等级…</view>
     <view class="level-note" wx:elif="{{levelError}}">{{levelError}}</view>
   </view>
-  <view class="chat">
-    <button class="chat-link" bindtap="toggleChat">{{chatOpen ? '收起聊天记录' : '查看或录入聊天记录'}}</button>
-    <block wx:if="{{chatOpen}}">
+  <view class="tabs">
+    <button class="pane {{chatOpen ? 'active' : ''}}" data-tab="chat" bindtap="selectPane">聊天记录</button>
+    <button class="pane {{chatOpen ? '' : 'active'}}" data-tab="profile" bindtap="selectPane">资料与订单</button>
+  </view>
+  <view class="chat" wx:if="{{chatOpen}}">
+    <view class="composer">
       <view class="import-row">
-        <button size="mini" bindtap="importChat" loading="{{importing}}" disabled="{{importing || saving || reading}}">导入 TXT</button>
+        <button class="import-button" size="mini" bindtap="importChat" loading="{{importing}}" disabled="{{importing || saving || reading}}">导入 TXT</button>
         <text>UTF-8 · 最多 5000 字符</text>
       </view>
       <view wx:if="{{importError}}" class="import-error">{{importError}}</view>
       <view wx:if="{{fromFile}}" class="import-note">文件内容已填入，可编辑。核对后点「保存记录」存为一条。</view>
-      <textarea placeholder="输入或粘贴聊天内容，每次保存为一条" maxlength="5000" value="{{draft}}" bindinput="editChat" disabled="{{saving || importing}}" />
+      <textarea class="draft-input" placeholder="输入或粘贴聊天内容，每次保存为一条" maxlength="5000" value="{{draft}}" bindinput="editChat" disabled="{{saving || importing}}" />
       <view class="chat-bar">{{draft.length}} / 5000
-        <button size="mini" type="primary" loading="{{saving}}" disabled="{{importing || reading || saving || chatError.length > 0}}" bindtap="saveChat">保存记录</button>
+        <button class="save-button" size="mini" type="primary" loading="{{saving}}" disabled="{{importing || reading || saving || chatError.length > 0}}" bindtap="saveChat">保存记录</button>
       </view>
-      <input placeholder="搜索该客户的聊天内容" value="{{query}}" bindinput="filterChats" />
+    </view>
+      <input class="chat-search" placeholder="搜索该客户的聊天内容" value="{{query}}" bindinput="filterChats" />
       <view wx:if="{{reading}}" class="chat-meta">正在读取…</view>
       <view wx:elif="{{chatError}}" class="chat-meta">{{chatError}}<button size="mini" bindtap="readChats">刷新记录</button></view>
       <view wx:elif="{{!visibleChats.length}}" class="chat-meta">{{chats.length ? '没有匹配的记录' : '暂无聊天记录'}}</view>
       <block wx:else>
-        <view wx:for="{{visibleChats}}" wx:key="id">
-          <view class="chat-meta">{{item.time}}</view>
-          <text selectable class="chat-bubble">{{item.content}}</text>
+        <view wx:for="{{visibleChats}}" wx:key="id" class="thread">
+          <view class="chat-meta">{{item.time}}{{item.source ? ' · ' + item.source : ''}}</view>
+          <view wx:for="{{item.lines}}" wx:for-item="line" wx:key="key" class="turn {{line.role}}">
+            <text wx:if="{{line.label}}" class="speaker">{{line.label}}</text>
+            <text selectable class="bubble">{{line.text}}</text>
+          </view>
         </view>
       </block>
-    </block>
   </view>
+  <block wx:else>
   <view class="section-title">基本资料</view>
   <view class="fields">
     <view class="field"><text class="label">联系人</text><text class="value" selectable>{{customer.contact}}</text></view>
@@ -62,4 +69,5 @@
     <button class="more-orders" wx:elif="{{!ordersFinished}}" bindtap="moreOrders">加载更多</button>
     <view class="order-state" wx:else>已显示全部订单</view>
   </view>
+  </block>
 </block>

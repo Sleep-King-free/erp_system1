@@ -27,6 +27,7 @@ function clearToken() {
  * @param {string} [opt.method] GET / POST
  * @param {object} [opt.data]
  * @param {boolean} [opt.auth]   是否需要带 token，默认 true
+ * @param {boolean} [opt.quiet] 后台预览失败时由页面统一提示
  * @param {boolean} [opt.loading] 是否显示加载中，默认 false
  */
 function request(opt) {
@@ -65,6 +66,7 @@ function request(opt) {
 
         // 401：token 过期或无效 → 回登录页
         if (res.statusCode === 401) {
+          if (opt.quiet && header.Authorization !== 'Bearer ' + getToken()) { reject(new Error('会话已变更')); return; }
           clearToken();
           wx.reLaunch({ url: '/pages/login/login' });
           reject(new Error('登录已过期，请重新登录'));
@@ -79,14 +81,14 @@ function request(opt) {
         } else if (Array.isArray(d) && d.length) {
           msg = d[0].msg || msg;
         }
-        wx.showToast({ title: msg, icon: 'none', duration: 2500 });
+        if (!opt.quiet) wx.showToast({ title: msg, icon: 'none', duration: 2500 });
         reject(new Error(msg));
       },
       fail(err) {
         if (loading) wx.hideLoading();
         // 这里最常见的原因是：后端没启动，或 config.js 里的 IP 填错了
         const msg = '连不上后端：' + (err.errMsg || '网络错误');
-        wx.showModal({
+        if (!opt.quiet) wx.showModal({
           title: '网络请求失败',
           content: msg + '\n\n请检查：\n1. 后端是否已启动\n2. utils/config.js 里的 IP 是否是你电脑的局域网 IP',
           showCancel: false,

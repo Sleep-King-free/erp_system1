@@ -1,5 +1,16 @@
 const { request } = require('../../utils/request');
 
+// 仅按显式角色排版，原始 content 仍用于搜索和保存。
+function conversation(content) {
+  const lines = content.split(/\r?\n/);
+  if (lines.length > 120) return [{ key: 0, role: 'note', text: content }];
+  return lines.map((text, key) => {
+    const match = text.match(/^\s*(客户|销售|业务员)\s*[：:]\s*(.+)$/);
+    if (!match) return { key, role: 'note', text };
+    return { key, role: match[1] === '客户' ? 'client' : 'sales', label: match[1], text: match[2] };
+  }).filter(line => line.text.trim());
+}
+
 Page({
   data: {
     importing: false, fromFile: false, importError: '',
@@ -13,6 +24,7 @@ Page({
 
   onLoad(options) {
     this.customerId = String(options.id || '');
+    this.setData({ chatOpen: options.view === 'chat' });
     return this.loadCustomer();
   },
 
@@ -98,6 +110,12 @@ Page({
     }
   },
 
+  selectPane(e) {
+    const chatOpen = e.currentTarget.dataset.tab === 'chat';
+    if (this.data.chatOpen === chatOpen) return;
+    return this.toggleChat();
+  },
+
   toggleChat() {
     if (this.data.importing || this.data.saving || this.data.reading) return;
     this.setData({ chatOpen: !this.data.chatOpen });
@@ -178,6 +196,7 @@ Page({
         throw new Error('聊天记录异常，请重新加载');
       }
       const chats = rows.map(r => ({ id: r.id, content: r.content,
+        lines: conversation(r.content), source: r.channel === 'TXT导入' ? 'TXT 导入' : '',
         time: (r.occurred_at || '').replace('T',' ').slice(0,16) })).reverse();
       this.setData({ chats });
       this.filterChats({ detail: { value: this.data.query } });

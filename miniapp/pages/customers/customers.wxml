@@ -1,23 +1,36 @@
-<view class="search-area">
-  <input class="search" placeholder="搜索客户姓名" value="{{keyword}}" bindinput="onSearch" />
+<view class="toolbar">
+  <view class="search">
+    <icon type="search" size="17" color="#74847e"/>
+    <input class="search-input" placeholder="搜索客户、联系人或行业" value="{{keyword}}" bindinput="onSearch" confirm-type="search"/>
+    <view wx:if="{{keyword}}" class="clear" bindtap="clearSearch">清空</view>
+  </view>
+  <view class="scope">
+    <view class="tab {{vipOnly ? '' : 'selected'}}" data-scope="all" bindtap="setScope">全部</view>
+    <view class="tab {{vipOnly ? 'selected' : ''}}" data-scope="vip" bindtap="setScope">VIP</view>
+    <text class="count">{{previewing ? '正在更新会话' : '共 ' + visible.length + ' 位客户'}}</text>
+  </view>
 </view>
 <view class="state" wx:if="{{loading}}">正在加载客户…</view>
 <view class="state" wx:elif="{{error}}">
-  <view>{{error}}</view>
-  <button class="retry" bindtap="loadCustomers">重新加载</button>
+  <view>{{error}}</view><button class="retry" bindtap="loadCustomers">重新加载</button>
 </view>
 <block wx:else>
-  <view class="count">共 {{visible.length}} 位客户</view>
-  <view class="row" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="goCustomer" hover-class="weui-cell_active">
-    <view class="avatar">{{item.initial}}</view>
+  <view class="row" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="goCustomer" hover-class="pressed">
+    <view class="avatar tone{{item.tone}}">{{item.initial}}</view>
     <view class="info">
-      <view class="name-line">
-        <text class="name">{{item.name}}</text>
-        <text class="level {{item.importance === 'VIP' ? 'vip' : ''}}">{{item.importance}}</text>
+      <view class="line">
+        <text class="name ellipsis">{{item.title}}</text>
+        <text class="vip" wx:if="{{item.vip}}">VIP</text>
+        <text class="stamp">{{item.stamp}}</text>
       </view>
-      <view class="meta" wx:if="{{item.contact}}">联系人：{{item.contact}}</view>
-      <view class="meta">{{item.industry || '未填写行业'}}</view>
+      <view class="meta ellipsis" wx:if="{{item.demo || item.contact || item.industry}}">{{item.demo ? '模拟数据 · ' : ''}}{{item.contact}}{{item.contact ? (item.industry ? ' · ' : '') : ''}}{{item.industry}}</view>
+      <view class="excerpt ellipsis" wx:if="{{item.state === 'ok'}}">{{item.preview}}</view>
+      <view class="hint" wx:elif="{{item.state === 'failed'}}">预览加载失败，点开查看</view>
+      <view class="hint" wx:elif="{{item.state === 'empty'}}">暂无聊天记录</view>
     </view>
   </view>
-  <view class="state" wx:if="{{visible.length === 0}}">{{customers.length === 0 ? '当前账号下暂无客户' : '没有匹配的客户'}}</view>
+  <view wx:if="{{!visible.length}}" class="state">{{keyword || vipOnly ? '没有匹配的客户' : '当前账号下暂无客户'}}</view>
+  <button class="retry" wx:if="{{pending > 0}}" loading="{{previewing}}" disabled="{{previewing}}" bindtap="morePreviews">{{previewing ? '更新中' : '继续加载会话预览'}}</button>
+  <view class="foot" wx:if="{{failed}}">部分预览不可用，请下拉刷新</view>
 </block>
+<view class="safe-bottom"/>

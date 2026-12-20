@@ -25,7 +25,7 @@ function dataKeys(jsPath) {
     }
   }
   const keys = new Set();
-  const re = /^\s{4}([A-Za-z_][A-Za-z0-9_]*)\s*:/gm;
+  const re = /(?:^|,)\s*([A-Za-z_][A-Za-z0-9_]*)\s*:/gm;
   let r;
   while ((r = re.exec(body))) keys.add(r[1]);
   return keys;
@@ -46,12 +46,13 @@ function wxmlVars(wxmlPath) {
       vars.add(i[1]);
     }
   }
+  for (const [,alias] of src.matchAll(/wx:for-item="(\w+)"/g)) vars.delete(alias);
   return vars;
 }
 
 const RESERVED = new Set(['true', 'false', 'null', 'undefined', 'index', 'item', 'length']);
 
-const pages = ['login', 'list', 'upload', 'detail'];
+const pages = require('../app.json').pages.map(path => path.split('/').pop());
 let bad = 0;
 pages.forEach((p) => {
   const jsPath = 'pages/' + p + '/' + p + '.js';
@@ -67,3 +68,4 @@ pages.forEach((p) => {
 });
 
 console.log('\n结论: ' + (bad === 0 ? '全部通过' : bad + ' 个页面有问题'));
+if (bad) process.exitCode = 1;
