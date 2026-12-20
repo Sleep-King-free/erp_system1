@@ -2,6 +2,7 @@ const { request } = require('../../utils/request');
 
 Page({
   data: {
+    importing: false, fromFile: false, importError: '',
     levelSaving: false, levelError: '',
     chatOpen: false, saving: false, reading: false, chatError: '',
     draft: '', query: '', chats: [], visibleChats: [],
@@ -20,7 +21,7 @@ Page({
       this.setData({ customer: null, loading: false, error: '客户编号无效，请返回列表重新选择' });
       return;
     }
-    if (this.data.levelSaving || this.data.saving || this.data.reading || this.pending || this.data.orderLoading) return;
+    if (this.data.importing || this.data.levelSaving || this.data.saving || this.data.reading || this.pending || this.data.orderLoading) return;
     this.pending = true;
     this.setData({ loading: true, error: '', levelError: '', customer: null,
       orders: [], orderPage: 0, orderTotal: 0, orderError: '', ordersFinished: false });
@@ -98,7 +99,7 @@ Page({
   },
 
   toggleChat() {
-    if (this.data.saving || this.data.reading) return;
+    if (this.data.importing || this.data.saving || this.data.reading) return;
     this.setData({ chatOpen: !this.data.chatOpen });
     if (this.data.chatOpen) return this.readChats();
   },
@@ -109,10 +110,66 @@ Page({
       r.content.toLowerCase().includes(query)) });
   },
 
-  editChat(e) { this.setData({ draft: e.detail.value }); },
+  onUnload() {
+    this.disposed = true;
+  },
+
+  async importChat() {
+    const { saving, reading, importing, customer, draft } = this.data;
+    if (!customer || saving || reading || importing) return;
+    if (!wx.chooseMessageFile || !wx.getFileSystemManager) {
+      this.setData({ importError: '当前环境无法选择文件，请手动粘贴。' });
+      return;
+    }
+    const id = this.customerId;
+    this.setData({ importing: true, importError: '' });
+    try {
+      const result = await new Promise((resolve, reject) => wx.chooseMessageFile({
+        count: 1, type: 'file', extension: ['txt', 'TXT'],
+        success: resolve, fail: reject,
+      }));
+      if (this.disposed || this.customerId !== id) return;
+      const file = result.tempFiles && result.tempFiles[0];
+      if (!file || !file.path || !/\.txt$/i.test(file.name || file.path)) {
+        throw new Error('请选择 .txt 文本文件。');
+      }
+      if (file.size > 32768) throw new Error('文件过大，请拆分为每份不超过 5000 字符。');
+      const { data } = await new Promise((resolve, reject) => wx.getFileSystemManager().readFile({
+        filePath: file.path, encoding: 'utf8', success: resolve, fail: reject,
+      }));
+      if (this.disposed || this.customerId !== id) return;
+      if (typeof data !== 'string' || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffd]/.test(data)) {
+        throw new Error('无法识别文本，请另存为 UTF-8 编码的 TXT 文件。');
+      }
+      const text = data.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+      if (!text) throw new Error('文件没有文字，请重新选择。');
+      if (text.length > 5000) throw new Error('超过 5000 字符，请拆分后重新导入。');
+      if (draft) {
+        const answer = await new Promise((resolve, reject) => wx.showModal({
+          title: '替换当前草稿？', content: '导入后会替换输入框中的文字，已保存的记录不受影响。',
+          confirmText: '替换', cancelText: '保留草稿', success: resolve, fail: reject,
+        }));
+        if (!answer.confirm) return;
+      }
+      if (!this.disposed && this.customerId === id && this.data.draft === draft) {
+        this.setData({ draft: text, fromFile: true });
+      }
+    } catch (e) {
+      if (!this.disposed && this.customerId === id && !/cancel/i.test(e && e.errMsg || '')) {
+        this.setData({ importError: e instanceof Error ? e.message : '读取失败，请重选文件或粘贴内容。' });
+      }
+    } finally {
+      if (!this.disposed) this.setData({ importing: false });
+    }
+  },
+
+  editChat(e) {
+    const draft = e.detail.value;
+    this.setData({ draft, fromFile: !!draft && this.data.fromFile, importError: '' });
+  },
 
   async readChats() {
-    if (this.data.saving || this.data.reading || !this.data.customer) return;
+    if (this.data.importing || this.data.saving || this.data.reading || !this.data.customer) return;
     this.setData({ reading: true, chatError: '' });
     const id = Number(this.customerId);
     try {
@@ -130,16 +187,16 @@ Page({
   },
 
   async saveChat() {
-    if (this.data.saving || this.data.reading || this.data.chatError || !this.data.customer) return;
+    if (this.data.importing || this.data.saving || this.data.reading || this.data.chatError || !this.data.customer) return;
     const content = this.data.draft.trim();
     if (!content) return wx.showToast({ title: '请填写聊天内容', icon: 'none' });
     this.setData({ saving: true });
     const id = Number(this.customerId);
     try {
       const row = await request({ url: '/chat-records', method: 'POST',
-        data: { customer_id: id, content, channel: '手动录入' } });
+        data: { customer_id: id, content, channel: this.data.fromFile ? 'TXT导入' : '手动录入' } });
       if (!row || !row.id || row.customer_id !== id) throw new Error();
-      this.setData({ draft: '', query: '' });
+      this.setData({ draft: '', query: '', fromFile: false, importError: '' });
       wx.showToast({ title: '已保存' });
     } catch (e) {
       this.setData({ chatError: '保存结果未确认，草稿已保留。请刷新记录核对后再提交。' });
