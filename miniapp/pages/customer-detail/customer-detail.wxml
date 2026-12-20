@@ -6,7 +6,15 @@
 <block wx:elif="{{customer}}">
   <view class="heading">
     <view class="name">{{customer.name}}</view>
-    <text class="level">{{customer.importance}}</text>
+    <view class="level-row">
+      <text>重要性等级</text>
+      <view class="level-switch">
+        <button class="choice {{customer.importance === '普通' ? 'chosen' : ''}}" data-level="普通" bindtap="changeLevel" disabled="{{levelSaving}}">普通</button>
+        <button class="choice {{customer.importance === 'VIP' ? 'chosen premium' : ''}}" data-level="VIP" bindtap="changeLevel" disabled="{{levelSaving}}">VIP</button>
+      </view>
+    </view>
+    <view class="level-note" wx:if="{{levelSaving}}">正在保存等级…</view>
+    <view class="level-note" wx:elif="{{levelError}}">{{levelError}}</view>
   </view>
   <view class="chat">
     <button class="chat-link" bindtap="toggleChat">{{chatOpen ? '收起聊天记录' : '查看或录入聊天记录'}}</button>
@@ -33,7 +41,6 @@
     <view class="field"><text class="label">电话</text><text class="value" selectable>{{customer.phone}}</text></view>
     <view class="field"><text class="label">行业</text><text class="value">{{customer.industry}}</text></view>
     <view class="field"><text class="label">客户来源</text><text class="value">{{customer.source}}</text></view>
-    <view class="field"><text class="label">重要性等级</text><text class="value">{{customer.importance}}</text></view>
   </view>
   <view class="section-title">订单记录{{orderPage > 0 ? '（共 ' + orderTotal + ' 笔）' : ''}}</view>
   <view class="orders">

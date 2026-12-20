@@ -2,6 +2,7 @@ const { request } = require('../../utils/request');
 
 Page({
   data: {
+    levelSaving: false, levelError: '',
     chatOpen: false, saving: false, reading: false, chatError: '',
     draft: '', query: '', chats: [], visibleChats: [],
     customer: null, loading: true, error: '',
@@ -19,9 +20,9 @@ Page({
       this.setData({ customer: null, loading: false, error: '客户编号无效，请返回列表重新选择' });
       return;
     }
-    if (this.data.saving || this.data.reading || this.pending || this.data.orderLoading) return;
+    if (this.data.levelSaving || this.data.saving || this.data.reading || this.pending || this.data.orderLoading) return;
     this.pending = true;
-    this.setData({ loading: true, error: '', customer: null,
+    this.setData({ loading: true, error: '', levelError: '', customer: null,
       orders: [], orderPage: 0, orderTotal: 0, orderError: '', ordersFinished: false });
     try {
       const result = await request({ url: '/customers/' + this.customerId });
@@ -69,6 +70,31 @@ Page({
     } catch (error) {
       this.setData({ orderError: error.message || '订单加载失败，请重试' });
     } finally { this.setData({ orderLoading: false }); }
+  },
+
+  async changeLevel(event) {
+    const level = event.currentTarget.dataset.level;
+    const { customer, levelSaving, loading } = this.data;
+    if (!customer || loading || levelSaving || !['普通', 'VIP'].includes(level) ||
+        customer.importance === level) return;
+    const id = this.customerId;
+    this.setData({ levelSaving: true, levelError: '' });
+    try {
+      const result = await request({
+        url: '/customers/' + id, method: 'PUT',
+        data: { importance_level: level },
+      });
+      if (!result || String(result.id) !== id || result.importance_level !== level) {
+        throw new Error('客户等级返回异常');
+      }
+      if (this.customerId !== id) return;
+      this.setData({ customer: { ...customer, importance: level } });
+      wx.showToast({ title: '已设为' + level, icon: 'success' });
+    } catch (error) {
+      this.setData({ levelError: '未确认等级变更，请下拉刷新核对。' });
+    } finally {
+      this.setData({ levelSaving: false });
+    }
   },
 
   toggleChat() {

@@ -1,6 +1,12 @@
 .heading { padding: 48rpx 32rpx; background: #fff; }
 .name { font-size: 38rpx; font-weight: 600; margin-bottom: 24rpx; overflow-wrap: break-word; }
-.level { background: #f0f5f1; color: #26703d; border-radius: 8rpx; padding: 8rpx 20rpx; font-size: 26rpx; }
+.level-row { display:flex; align-items:center; justify-content:space-between; color:#666; font-size:28rpx; }
+.level-switch { display:flex; padding:6rpx; border-radius:16rpx; background:#f3f4f5; }
+.level-switch .choice { width:132rpx; padding:0; margin:0; line-height:72rpx; font-size:28rpx; color:#555; background:transparent; border-radius:12rpx; }
+.level-switch .choice::after { border:0; }
+.level-switch .chosen { background:#157345; color:#fff; }
+.level-switch .premium { background:#87530b; }
+.level-note { color:#854408; margin-top:12rpx; font-size:26rpx; }
 .fields { background: #fff; padding: 0 32rpx; }
 .field { display: flex; padding: 28rpx 0; border-bottom: 1rpx solid #eee; }
 .label { color: #777; width: 180rpx; flex-shrink: 0; }
