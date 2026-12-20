@@ -3,6 +3,8 @@ import {computed,ref,watch,onMounted} from 'vue'
 import {useRouter} from 'vue-router'
 import {Search,Refresh,ArrowRight} from '@element-plus/icons-vue'
 import {api,message,useSession,type Customer} from './api'
+import Editor from './Editor.vue'
+import {ElMessage} from 'element-plus'
 import Detail from './Detail.vue'
 const session=useSession(), router=useRouter()
 const rows=ref<Customer[]>([]),busy=ref(false),error=ref(''),q=ref(''),owner=ref<number>(),vip=ref(false),page=ref(1),current=ref<Customer>()
@@ -22,13 +24,20 @@ async function load(){
   }catch(e){error.value=message(e)}
   finally{busy.value=false}
 }
+const editor=ref<{customer?:Customer}>()
+async function saved(text:string){
+  editor.value=undefined
+  reset()
+  ElMessage.success(text)
+  await load()
+}
 onMounted(load)
 function exit(){session.signOut();void router.replace('/login')}
 </script>
 <template>
 <header><div class="wrap bar"><div class="brand"><b class="symbol">◒</b>智企盈辉</div><span>管理后台</span><div class="account">{{session.user?.username}}　<button @click="exit">退出登录</button></div></div></header>
 <main class="wrap workspace">
-<div class="bar"><h1>客户档案</h1><el-button class="end" :icon="Refresh" :loading="busy" @click="load">刷新</el-button></div>
+<div class="bar"><h1>客户档案</h1><el-button class="end" :icon="Refresh" :loading="busy" @click="load">刷新</el-button><el-button type="primary" :disabled="busy || !!error" @click="editor={}">新增客户</el-button></div>
 <el-alert v-if="error" type="error" :title="error" :closable="false"/>
 <el-skeleton v-else-if="busy" :rows="6" animated/>
 <template v-else>
@@ -51,7 +60,7 @@ function exit(){session.signOut();void router.replace('/login')}
   <td><button class="name" @click="current=c"><i>{{c.name.slice(0,1)}}</i>{{c.name}}</button></td>
   <td><span :class="['badge',{vip:c.importance_level==='VIP'}]">{{c.importance_level}}</span></td>
   <td>{{c.contact||'—'}}</td><td>{{c.phone||'—'}}</td><td>#{{c.owner_id}}</td>
-  <td><button class="link" @click="current=c">详情 <ArrowRight class="icon"/></button></td>
+  <td style="white-space:nowrap"><button class="link" style="margin-right:14px" @click="editor={customer:c}">编辑</button><button class="link" @click="current=c">详情 <ArrowRight class="icon"/></button></td>
 </tr></tbody></table>
 </div>
 <el-empty v-if="!results.length" :description="rows.length?'没有匹配的客户':'暂无客户'"/>
@@ -59,6 +68,7 @@ function exit(){session.signOut();void router.replace('/login')}
 </section>
 <p class="note">按客户归属编号汇总，仅显示已有客户的业务员。</p>
 </template>
+<Editor v-if="editor" :customer="editor.customer" :owners="owners" @close="editor=undefined" @saved="saved"/>
 <Detail v-if="current" :key="current.id" :customer="current" @close="current=undefined"/>
 </main>
 </template>
