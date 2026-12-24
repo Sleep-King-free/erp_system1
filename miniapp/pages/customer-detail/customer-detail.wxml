@@ -18,7 +18,8 @@
   </view>
   <view class="tabs">
     <button class="pane {{chatOpen ? 'active' : ''}}" data-tab="chat" bindtap="selectPane">聊天记录</button>
-    <button class="pane {{chatOpen ? '' : 'active'}}" data-tab="profile" bindtap="selectPane">资料与订单</button>
+    <button class="pane {{!chatOpen && !reportOpen ? 'active' : ''}}" data-tab="profile" bindtap="selectPane">资料与订单</button>
+    <button class="pane {{reportOpen ? 'active' : ''}}" data-tab="report" bindtap="selectPane">分析报告</button>
   </view>
   <view class="chat" wx:if="{{chatOpen}}">
     <view class="composer">
@@ -46,6 +47,36 @@
           </view>
         </view>
       </block>
+  </view>
+  <view wx:elif="{{reportOpen}}" class="analysis">
+    <view class="analysis-card">
+      <view class="analysis-title">客户分析报告</view>
+      <view class="analysis-note">基于已保存的聊天记录生成。这里只展示本次结果，离开客户后暂不支持回看。</view>
+      <view wx:if="{{draft}}" class="analysis-alert">未保存的草稿不会参与分析。</view>
+      <button class="analysis-run" loading="{{analyzing}}" disabled="{{analyzing}}" bindtap="generateReport">{{analyzing ? '正在处理，请稍候' : report ? '生成新版本' : '生成分析报告'}}</button>
+      <view wx:if="{{reportError}}" class="analysis-alert">{{reportError}}{{report ? ' 下方仍为上次结果。' : ''}}</view>
+    </view>
+    <view wx:if="{{report}}" class="analysis-card">
+      <view class="analysis-title">第 {{report.version}} 版 · {{report.fallback ? '降级占位' : 'AI 生成'}}</view>
+      <view class="analysis-alert" wx:if="{{report.fallback}}">AI 暂不可用。此版本仅为占位，已隐藏示例结论。</view>
+      <block wx:else>
+        <view class="analysis-alert">待确认 · 请对照原文核实，以下为 AI 建议。</view>
+        <view class="analysis-alert" wx:if="{{reportStale}}">此报告未包含刚保存的聊天记录。</view>
+        <view class="analysis-row" wx:for="{{report.sections}}" wx:key="title">
+          <view class="analysis-label">{{item.title}}</view>
+          <text selectable>{{item.value}}</text>
+        </view>
+        <view class="analysis-row">
+          <view class="analysis-title">字段与依据</view>
+          <view class="analysis-note" wx:if="{{!report.fields.length}}">本次未提供字段依据。</view>
+        </view>
+        <view class="analysis-row" wx:for="{{report.fields}}" wx:key="id">
+          <view class="analysis-label">{{item.title}} · 可信度 {{item.confidence}}</view>
+          <text selectable>{{item.value}}</text>
+          <view class="analysis-note">原文依据 · {{item.source || '未提供'}}</view>
+        </view>
+      </block>
+    </view>
   </view>
   <block wx:else>
   <view class="section-title">基本资料</view>

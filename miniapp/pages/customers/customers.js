@@ -124,7 +124,7 @@ Page({
     // 连续点击时，原生组件可能尚未切换到当前选中的客户。
     if (!panel || !panel.data.session || panel.data.session.id !== id) return false;
     const { saving, importing, levelSaving, draft, fromFile } = panel.data;
-    if (saving || importing || levelSaving) {
+    if (saving || importing || levelSaving || panel.data.analyzing) {
       wx.showToast({ title: '正在处理，请稍后切换', icon: 'none' });
       return false;
     }

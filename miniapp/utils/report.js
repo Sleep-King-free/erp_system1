@@ -1,0 +1,69 @@
+const labels = new Map([
+  ['personality_type', '性格类型'], ['budget', '预算'], ['authority', '决策权'],
+  ['need', '需求'], ['timeline', '时间安排'],
+]);
+const text = value => typeof value === 'string' ? value.trim() : '';
+const positive = value => Number.isSafeInteger(value) && value > 0;
+
+function formatReport(raw, id) {
+  if (!raw || raw.customer_id !== Number(id) || !positive(raw.id) ||
+      !positive(raw.version) || !Array.isArray(raw.fields)) throw new Error('invalid report');
+  const sections = [
+    ['客户概况', raw.summary], ['性格类型', raw.personality_type],
+    ['性格分析', raw.personality_analysis], ['沟通建议', raw.companion_advice],
+    ['行动建议', raw.action_suggestions],
+  ].map(([title, value]) => ({ title, value: text(value) })).filter(row => row.value);
+  // 现有接口以此前缀标记示例数据，不向销售展示占位结论。
+  if (sections.some(row => row.value.startsWith('（降级）'))) {
+    return { version: raw.version, fallback: true };
+  }
+  const fields = raw.fields.map(row => {
+    if (!row || !positive(row.id) || !text(row.field_key)) throw new Error('invalid field');
+    const score = row.credibility;
+    return {
+      id: row.id, title: labels.get(row.field_key) || row.field_key,
+      value: text(row.value) || '未提供', source: text(row.source_text),
+      confidence: Number.isInteger(score) && score >= 0 && score <= 100 ? score + '%' : '未提供',
+    };
+  });
+  if (!sections.length && !fields.length) throw new Error('empty report');
+  return { version: raw.version, sections, fields, fallback: false };
+}
+
+module.exports = async function analyze(page, request, wx, getToken) {
+  const id = page.customerId;
+  const token = getToken();
+  const active = () => !page.disposed && page.customerId === id && token === getToken();
+  if (!active() || !page.data.customer || !page.data.reportOpen || page.data.analyzing) return;
+  if (!token || token !== page.detailToken) {
+    page.setData({ report: null, reportError: '登录状态已变更，请重新打开客户。' });
+    return;
+  }
+  page.setData({ analyzing: true });
+  let submitted = false;
+  try {
+    const answer = await new Promise((resolve, reject) => wx.showModal({
+      title: '生成客户分析报告？',
+      content: '将把该客户全部已保存的聊天记录提交给 AI 分析，保存新版本，并可能自动添加标签或创建审核任务。请确认已获授权。',
+      confirmText: '确认生成', success: resolve, fail: reject,
+    }));
+    if (!answer.confirm || !active()) return;
+    submitted = true;
+    page.setData({ reportError: '' });
+    const raw = await request({ url: '/reports/analyze/' + id, method: 'POST', quiet: true, timeout: 90000 });
+    if (active()) page.setData({ report: formatReport(raw, id), reportStale: false });
+  } catch (error) {
+    if (!active()) return;
+    const message = error && error.message;
+    const denied = message === '无权分析该客户' || message === '客户不存在';
+    if (denied) page.setData({ report: null });
+    page.setData({ reportError: !submitted ? '未能打开确认框，尚未提交。' :
+      denied ? message : message === '该客户暂无聊天记录，无法分析' ? '请先在聊天记录中保存一条对话。' :
+        '未能确认生成结果，后台可能已保存新版本，请勿重复提交。' });
+  } finally {
+    if (!page.disposed && page.customerId === id) {
+      if (!active()) page.setData({ report: null, reportError: '登录状态已变更，请重新打开客户。' });
+      page.setData({ analyzing: false });
+    }
+  }
+};

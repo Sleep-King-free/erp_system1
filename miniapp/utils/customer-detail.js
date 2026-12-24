@@ -9,9 +9,12 @@ function conversation(content) {
   }).filter(line => line.text.trim());
 }
 
+const analyze = require('./report');
+const { getToken } = require('./request');
 module.exports = function createDetail(request, wx) {
   return {
     data: {
+      reportOpen: false, analyzing: false, report: null, reportError: '', reportStale: false,
       importing: false, fromFile: false, importError: '',
       levelSaving: false, levelError: '',
       chatOpen: false, saving: false, reading: false, chatError: '',
@@ -22,12 +25,14 @@ module.exports = function createDetail(request, wx) {
     },
 
     onLoad(options) {
+      this.detailToken = wx.getStorageSync ? getToken() : '';
       this.customerId = String(options.id || '');
       this.setData({ chatOpen: options.view === 'chat' });
       return this.loadCustomer();
     },
 
     async loadCustomer() {
+      if (this.data.analyzing) return;
       if (!/^[1-9]\d*$/.test(this.customerId || '')) {
         this.setData({ customer: null, loading: false, error: '客户编号无效，请返回列表重新选择' });
         return;
@@ -126,14 +131,19 @@ module.exports = function createDetail(request, wx) {
     },
 
     selectPane(e) {
-      const chatOpen = e.currentTarget.dataset.tab === 'chat';
-      if (this.data.chatOpen === chatOpen) return;
-      return this.toggleChat();
+      const tab = e.currentTarget.dataset.tab;
+      if (this.data.analyzing || this.data.importing || this.data.saving || this.data.reading) return;
+      if (tab === 'chat' && !this.data.chatOpen) return this.toggleChat();
+      if (tab !== 'chat') this.setData({ chatOpen: false, reportOpen: tab === 'report' });
+    },
+
+    generateReport() {
+      return analyze(this, request, wx, getToken);
     },
 
     toggleChat() {
       if (this.data.importing || this.data.saving || this.data.reading) return;
-      this.setData({ chatOpen: !this.data.chatOpen });
+      this.setData({ chatOpen: !this.data.chatOpen, reportOpen: false });
       if (this.data.chatOpen) return this.readChats();
     },
 
@@ -231,7 +241,7 @@ module.exports = function createDetail(request, wx) {
         const row = await request({ url: '/chat-records', method: 'POST',
           data: { customer_id: id, content, channel: this.data.fromFile ? 'TXT导入' : '手动录入' } });
         if (!row || !row.id || row.customer_id !== id) throw new Error();
-        this.setData({ draft: '', query: '', fromFile: false, importError: '' });
+        this.setData({ draft: '', query: '', fromFile: false, importError: '', reportStale: !!this.data.report, reportError: '' });
         if (this.notifyList) this.notifyList({ message: row });
         wx.showToast({ title: '已保存' });
       } catch (e) {

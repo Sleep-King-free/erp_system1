@@ -22,7 +22,15 @@
 .more-orders { margin: 20rpx 0; font-size: 28rpx; color: #26703d; }
 
 .tabs { display:flex; background:white; border-bottom:1rpx solid #dfe9e3; }
-.tabs .pane { width:50%; color:#66756d; background:#fff; font-size:29rpx; border-radius:0; border-bottom:5rpx solid transparent; }
+.tabs .pane { flex:1; padding:0; color:#66756d; background:#fff; font-size:29rpx; border-radius:0; border-bottom:5rpx solid transparent; }
+.analysis { padding:14px; font-size:15px; line-height:1.65; word-break:break-all; }
+.analysis-card { background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; }
+.analysis-title { font-size:17px; font-weight:600; color:#143c30; }
+.analysis-note,.analysis-alert { margin-top:6px; font-size:13px; color:#586961; }
+.analysis-alert { color:#89500a; background:#fff6e3; padding:8px 10px; border-radius:6px; }
+.analysis-run { margin-top:14px; background:#12634d; color:white; font-size:15px; }
+.analysis-row { border-top:1px solid #e5efea; margin-top:14px; padding-top:12px; white-space:pre-wrap; }
+.analysis-label { color:#12634d; font-weight:600; margin-bottom:4px; }
 .tabs .pane::after { border:0; }
 .tabs .active { color:#12634d; border-color:#15795c; }
 .chat { padding:20rpx 24rpx 56rpx; background:#f2f5f4; }
