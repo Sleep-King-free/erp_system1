@@ -10,11 +10,12 @@ function conversation(content) {
 }
 
 const analyze = require('./report');
+const recent = require('./recent-reports');
 const { getToken } = require('./request');
 module.exports = function createDetail(request, wx) {
   return {
     data: {
-      reportOpen: false, analyzing: false, report: null, reportError: '', reportStale: false, review: null,
+      reportOpen: false, analyzing: false, report: null, versions: [], reportError: '', reportStale: false, review: null,
       importing: false, fromFile: false, importError: '',
       levelSaving: false, levelError: '',
       chatOpen: false, saving: false, reading: false, chatError: '',
@@ -44,8 +45,13 @@ module.exports = function createDetail(request, wx) {
       try {
         const result = await request({ url: '/customers/' + this.customerId });
         if (this.disposed) return;
+        if (this.detailToken && this.detailToken !== getToken()) throw new Error('登录状态已变更，请重新打开客户。');
         if (!result || String(result.id) !== this.customerId) {
           throw new Error('客户资料返回异常，请重试');
+        }
+        if (this.detailToken) {
+          const version = this.data.report && this.data.report.version;
+          this.setData(recent.view(this.detailToken, this.customerId, version));
         }
         this.setData({ customer: {
           name: result.name || '未填写姓名',
@@ -58,7 +64,10 @@ module.exports = function createDetail(request, wx) {
         if (this.data.chatOpen) this.readChats();
         await this.loadOrders(1);
       } catch (error) {
-        if (!this.disposed) this.setData({ error: error.message || '客户资料加载失败，请重试' });
+        if (!this.disposed) {
+          recent.forget(this.detailToken, this.customerId);
+          this.setData({ report: null, versions: [], review: null, error: error.message || '客户资料加载失败，请重试' });
+        }
       } finally {
         this.pending = false;
         if (!this.disposed) this.setData({ loading: false });
@@ -141,11 +150,23 @@ module.exports = function createDetail(request, wx) {
       if (tab !== 'chat') this.setData({ chatOpen: false, reportOpen: tab === 'report', review: null });
     },
 
+    selectVersion(e) {
+      if (!this.data.reportOpen || this.data.analyzing || this.disposed) return;
+      if (!this.detailToken || this.detailToken !== getToken()) {
+        this.setData({ report: null, versions: [], reportError: '登录状态已变更，请重新打开客户。' });
+        return;
+      }
+      const version = Number(e.currentTarget.dataset.version);
+      if (this.data.versions.includes(version)) {
+        this.setData(recent.view(this.detailToken, this.customerId, version));
+      }
+    },
+
     reviewSource(e) {
       const { report, reportOpen, analyzing, reading } = this.data;
       if (!reportOpen || !report || report.fallback || analyzing || reading || this.disposed) return;
       if (!this.detailToken || this.detailToken !== getToken()) {
-        this.setData({ report: null, reportError: '登录状态已变更，请重新打开客户。' });
+        this.setData({ report: null, versions: [], reportError: '登录状态已变更，请重新打开客户。' });
         return;
       }
       const id = Number(e.currentTarget.dataset.field);
@@ -238,7 +259,7 @@ module.exports = function createDetail(request, wx) {
         const rows = await request({ url: '/chat-records', data: { customer_id: id }, loading: false });
         if (this.disposed) return;
         if (this.detailToken && this.detailToken !== getToken()) {
-          this.setData({ report: null, review: null, chats: [], visibleChats: [], chatError: '登录状态已变更，请重新打开客户。' });
+          this.setData({ report: null, versions: [], review: null, chats: [], visibleChats: [], chatError: '登录状态已变更，请重新打开客户。' });
           return;
         }
         if (!Array.isArray(rows) || rows.some(r => !r || r.customer_id !== id || typeof r.content !== 'string')) {
@@ -270,6 +291,7 @@ module.exports = function createDetail(request, wx) {
         const row = await request({ url: '/chat-records', method: 'POST',
           data: { customer_id: id, content, channel: this.data.fromFile ? 'TXT导入' : '手动录入' } });
         if (!row || !row.id || row.customer_id !== id) throw new Error();
+        recent.markStale(this.detailToken, this.customerId);
         this.setData({ draft: '', query: '', fromFile: false, importError: '', reportStale: !!this.data.report, reportError: '' });
         if (this.notifyList) this.notifyList({ message: row });
         wx.showToast({ title: '已保存' });

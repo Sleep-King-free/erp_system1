@@ -7,16 +7,19 @@
 const { API } = require('./config');
 
 const TOKEN_KEY = 'erp_token';
+const recentReports = require('./recent-reports');
 
 function getToken() {
   return wx.getStorageSync(TOKEN_KEY) || '';
 }
 
 function setToken(token) {
+  recentReports.clear();
   wx.setStorageSync(TOKEN_KEY, token);
 }
 
 function clearToken() {
+  recentReports.clear();
   wx.removeStorageSync(TOKEN_KEY);
 }
 

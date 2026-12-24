@@ -1,3 +1,4 @@
+const recent = require('./recent-reports');
 const labels = new Map([
   ['personality_type', '性格类型'], ['budget', '预算'], ['authority', '决策权'],
   ['need', '需求'], ['timeline', '时间安排'],
@@ -39,7 +40,7 @@ module.exports = async function analyze(page, request, wx, getToken) {
   const active = () => !page.disposed && page.customerId === id && token === getToken();
   if (!active() || !page.data.customer || !page.data.reportOpen || page.data.analyzing) return;
   if (!token || token !== page.detailToken) {
-    page.setData({ report: null, reportError: '登录状态已变更，请重新打开客户。' });
+    page.setData({ report: null, versions: [], reportError: '登录状态已变更，请重新打开客户。' });
     return;
   }
   page.setData({ analyzing: true });
@@ -54,18 +55,21 @@ module.exports = async function analyze(page, request, wx, getToken) {
     submitted = true;
     page.setData({ reportError: '' });
     const raw = await request({ url: '/reports/analyze/' + id, method: 'POST', quiet: true, timeout: 90000 });
-    if (active()) page.setData({ report: formatReport(raw, id), reportStale: false });
+    if (active()) page.setData(recent.remember(token, id, formatReport(raw, id)));
   } catch (error) {
     if (!active()) return;
     const message = error && error.message;
     const denied = message === '无权分析该客户' || message === '客户不存在';
-    if (denied) page.setData({ report: null });
+    if (denied) {
+      recent.forget(token, id);
+      page.setData({ report: null, versions: [] });
+    }
     page.setData({ reportError: !submitted ? '未能打开确认框，尚未提交。' :
       denied ? message : message === '该客户暂无聊天记录，无法分析' ? '请先在聊天记录中保存一条对话。' :
         '未能确认生成结果，后台可能已保存新版本，请勿重复提交。' });
   } finally {
     if (!page.disposed && page.customerId === id) {
-      if (!active()) page.setData({ report: null, reportError: '登录状态已变更，请重新打开客户。' });
+      if (!active()) page.setData({ report: null, versions: [], reportError: '登录状态已变更，请重新打开客户。' });
       page.setData({ analyzing: false });
     }
   }

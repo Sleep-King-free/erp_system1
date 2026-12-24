@@ -59,10 +59,14 @@
   <view wx:elif="{{reportOpen}}" class="analysis">
     <view class="analysis-card">
       <view class="analysis-title">客户分析报告</view>
-      <view class="analysis-note">基于已保存的聊天记录生成。这里只展示本次结果，离开客户后暂不支持回看。</view>
+      <view class="analysis-note">基于已保存的聊天记录生成。本次登录期间可临时回看最近 10 位生成过报告的客户，每位最多 3 版。重启小程序后清空。</view>
       <view wx:if="{{draft}}" class="analysis-alert">未保存的草稿不会参与分析。</view>
       <button class="analysis-run" loading="{{analyzing}}" disabled="{{analyzing}}" bindtap="generateReport">{{analyzing ? '正在处理，请稍候' : report ? '生成新版本' : '生成分析报告'}}</button>
-      <view wx:if="{{reportError}}" class="analysis-alert">{{reportError}}{{report ? ' 下方仍为上次结果。' : ''}}</view>
+      <view wx:if="{{reportError}}" class="analysis-alert">{{reportError}}{{report ? ' 下方为此前生成的版本。' : ''}}</view>
+      <view wx:if="{{versions.length > 1}}">
+        <view class="analysis-note">本次生成记录 · 点击版本回看</view>
+        <button wx:for="{{versions}}" wx:key="*this" class="review-link" size="mini" disabled="{{analyzing || report.version === item}}" data-version="{{item}}" bindtap="selectVersion">第 {{item}} 版{{index === 0 ? '（最近）' : ''}}</button>
+      </view>
     </view>
     <view wx:if="{{report}}" class="analysis-card">
       <view class="analysis-title">第 {{report.version}} 版 · {{report.fallback ? '降级占位' : 'AI 生成'}}</view>
