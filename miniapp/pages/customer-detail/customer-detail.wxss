@@ -32,6 +32,9 @@
 .analysis-row { border-top:1px solid #e5efea; margin-top:14px; padding-top:12px; white-space:pre-wrap; }
 .analysis-label { color:#12634d; font-weight:600; margin-bottom:4px; }
 .review-link { margin:10px 8px 0 0; color:#12634d; background:#e6f4ed; font-size:13px; }
+.version-list { display:flex; flex-wrap:wrap; }
+.version-list .review-link { padding:0 10px; line-height:34px; }
+.version-list .current-version[disabled] { color:#fff; background:#12634d; opacity:1; font-weight:600; }
 .chat .analysis-card { word-break:break-all; white-space:pre-wrap; }
 .tabs .pane::after { border:0; }
 .tabs .active { color:#12634d; border-color:#15795c; }

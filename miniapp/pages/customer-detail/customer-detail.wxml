@@ -19,7 +19,7 @@
   <view class="tabs">
     <button class="pane {{chatOpen ? 'active' : ''}}" data-tab="chat" bindtap="selectPane">聊天记录</button>
     <button class="pane {{!chatOpen && !reportOpen ? 'active' : ''}}" data-tab="profile" bindtap="selectPane">资料与订单</button>
-    <button class="pane {{reportOpen ? 'active' : ''}}" data-tab="report" bindtap="selectPane">分析报告</button>
+    <button class="pane report-tab {{reportOpen ? 'active' : ''}}" data-tab="report" bindtap="selectPane">分析报告</button>
   </view>
   <view class="chat" wx:if="{{chatOpen}}">
     <view wx:if="{{review}}" class="analysis-card">
@@ -65,7 +65,9 @@
       <view wx:if="{{reportError}}" class="analysis-alert">{{reportError}}{{report ? ' 下方为此前生成的版本。' : ''}}</view>
       <view wx:if="{{versions.length > 1}}">
         <view class="analysis-note">本次生成记录 · 点击版本回看</view>
-        <button wx:for="{{versions}}" wx:key="*this" class="review-link" size="mini" disabled="{{analyzing || report.version === item}}" data-version="{{item}}" bindtap="selectVersion">第 {{item}} 版{{index === 0 ? '（最近）' : ''}}</button>
+        <view class="version-list">
+          <button wx:for="{{versions}}" wx:key="*this" class="review-link version-{{item}} {{report.version === item ? 'current-version' : ''}}" size="mini" disabled="{{analyzing || reportPending || report.version === item}}" aria-label="第 {{item}} 版{{report.version === item ? '，当前查看' : ''}}" data-version="{{item}}" bindtap="selectVersion">第 {{item}} 版{{index === 0 ? '（最近）' : ''}}</button>
+        </view>
       </view>
     </view>
     <view wx:if="{{report}}" class="analysis-card">
