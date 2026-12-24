@@ -20,10 +20,13 @@ function formatReport(raw, id) {
   const fields = raw.fields.map(row => {
     if (!row || !positive(row.id) || !text(row.field_key)) throw new Error('invalid field');
     const score = row.credibility;
+    const scored = Number.isInteger(score) && score >= 0 && score <= 100;
     return {
       id: row.id, title: labels.get(row.field_key) || row.field_key,
       value: text(row.value) || '未提供', source: text(row.source_text),
-      confidence: Number.isInteger(score) && score >= 0 && score <= 100 ? score + '%' : '未提供',
+      confidence: scored ? score + '%' : '未提供',
+      guidance: !scored ? '请核对原文' : score >= 80 ? 'AI 生成' : score >= 50 ? '待人工确认' : '仅供参考',
+      caution: scored && score < 50,
     };
   });
   if (!sections.length && !fields.length) throw new Error('empty report');

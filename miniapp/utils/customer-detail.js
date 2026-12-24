@@ -14,7 +14,7 @@ const { getToken } = require('./request');
 module.exports = function createDetail(request, wx) {
   return {
     data: {
-      reportOpen: false, analyzing: false, report: null, reportError: '', reportStale: false,
+      reportOpen: false, analyzing: false, report: null, reportError: '', reportStale: false, review: null,
       importing: false, fromFile: false, importError: '',
       levelSaving: false, levelError: '',
       chatOpen: false, saving: false, reading: false, chatError: '',
@@ -134,7 +134,26 @@ module.exports = function createDetail(request, wx) {
       const tab = e.currentTarget.dataset.tab;
       if (this.data.analyzing || this.data.importing || this.data.saving || this.data.reading) return;
       if (tab === 'chat' && !this.data.chatOpen) return this.toggleChat();
-      if (tab !== 'chat') this.setData({ chatOpen: false, reportOpen: tab === 'report' });
+      if (tab === 'chat' && this.data.review) {
+        this.setData({ review: null });
+        return this.readChats();
+      }
+      if (tab !== 'chat') this.setData({ chatOpen: false, reportOpen: tab === 'report', review: null });
+    },
+
+    reviewSource(e) {
+      const { report, reportOpen, analyzing, reading } = this.data;
+      if (!reportOpen || !report || report.fallback || analyzing || reading || this.disposed) return;
+      if (!this.detailToken || this.detailToken !== getToken()) {
+        this.setData({ report: null, reportError: '登录状态已变更，请重新打开客户。' });
+        return;
+      }
+      const id = Number(e.currentTarget.dataset.field);
+      const field = report.fields.find(row => row.id === id);
+      if (id !== 0 && !field) return;
+      const review = { title: field ? field.title : '全部记录', source: field ? field.source : '' };
+      this.setData({ review, chatOpen: true, reportOpen: false, visibleChats: [] });
+      return this.readChats();
     },
 
     generateReport() {
@@ -218,14 +237,24 @@ module.exports = function createDetail(request, wx) {
       try {
         const rows = await request({ url: '/chat-records', data: { customer_id: id }, loading: false });
         if (this.disposed) return;
+        if (this.detailToken && this.detailToken !== getToken()) {
+          this.setData({ report: null, review: null, chats: [], visibleChats: [], chatError: '登录状态已变更，请重新打开客户。' });
+          return;
+        }
         if (!Array.isArray(rows) || rows.some(r => !r || r.customer_id !== id || typeof r.content !== 'string')) {
           throw new Error('聊天记录异常，请重新加载');
         }
         const chats = rows.map(r => ({ id: r.id, content: r.content,
           lines: conversation(r.content), source: r.channel === 'TXT导入' ? 'TXT 导入' : '',
           time: (r.occurred_at || '').replace('T',' ').slice(0,16) })).reverse();
-        this.setData({ chats });
-        this.filterChats({ detail: { value: this.data.query } });
+        const review = this.data.review;
+        if (review) {
+          const source = review.source.replace(/\r\n/g, '\n');
+          this.setData({ chats, visibleChats: chats.filter(row => row.content.replace(/\r\n/g, '\n').includes(source)) });
+        } else {
+          this.setData({ chats });
+          this.filterChats({ detail: { value: this.data.query } });
+        }
       } catch (e) {
         if (!this.disposed) this.setData({ chatError: e.message || '读取失败' });
       } finally { if (!this.disposed) this.setData({ reading: false }); }

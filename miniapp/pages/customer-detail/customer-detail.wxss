@@ -31,6 +31,8 @@
 .analysis-run { margin-top:14px; background:#12634d; color:white; font-size:15px; }
 .analysis-row { border-top:1px solid #e5efea; margin-top:14px; padding-top:12px; white-space:pre-wrap; }
 .analysis-label { color:#12634d; font-weight:600; margin-bottom:4px; }
+.review-link { margin:10px 8px 0 0; color:#12634d; background:#e6f4ed; font-size:13px; }
+.chat .analysis-card { word-break:break-all; white-space:pre-wrap; }
 .tabs .pane::after { border:0; }
 .tabs .active { color:#12634d; border-color:#15795c; }
 .chat { padding:20rpx 24rpx 56rpx; background:#f2f5f4; }
