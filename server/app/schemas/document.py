@@ -8,9 +8,9 @@
 """
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 # ---------- 识别接口（不落库，数值用字符串原样承载） ----------
@@ -41,6 +41,10 @@ class DocumentRecognizedOut(BaseModel):
 
 # ---------- 入账接口（落库，请求侧） ----------
 
+# 空白仍表示未识别。非空值须符合数据库精度，在写入单头前拒绝整张错误单据。
+MoneyText = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^(?:[0-9]{1,12}(?:\.[0-9]{1,2})?)?$")]
+QuantityText = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^(?:[0-9]{1,9}(?:\.[0-9]{1,3})?)?$")]
+
 
 class DocumentItemIn(BaseModel):
     """入账请求里的一行明细。
@@ -54,9 +58,9 @@ class DocumentItemIn(BaseModel):
     product_name: str | None = None
     spec: str | None = None
     unit: str | None = None
-    quantity: str | None = None
-    unit_price: str | None = None
-    amount: str | None = None
+    quantity: QuantityText | None = None
+    unit_price: MoneyText | None = None
+    amount: MoneyText | None = None
     remark: str | None = None
 
 
@@ -67,12 +71,12 @@ class DocumentCreate(BaseModel):
     会在校验阶段直接被 Pydantic 挡下并返回 422，不会带着脏数据进数据库。
     """
 
-    document_type: str = Field(..., description="采购单 / 销售单")
-    document_no: str | None = None
+    document_type: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+    document_no: str | None = Field(default=None, max_length=50)
     document_date: date | None = None
-    partner_name: str | None = None
-    total_amount: str | None = None
-    status: str = "PENDING"
+    partner_name: str | None = Field(default=None, max_length=100)
+    total_amount: MoneyText | None = None
+    status: Literal["PENDING", "CONFIRMED"] = "PENDING"
     source_image: str | None = None
     remark: str | None = None
     items: list[DocumentItemIn] = Field(default_factory=list)

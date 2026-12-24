@@ -1,5 +1,5 @@
 """单据接口：识别 → 入账 → 查询。"""
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
@@ -39,17 +39,11 @@ def _to_decimal(text: str | None, digits: str = "0.01") -> Decimal | None:
     """
     if text is None:
         return None
-    if not isinstance(text, str):
-        text = str(text)
     text = text.strip()
     if not text:
         return None
-    try:
-        return Decimal(text).quantize(Decimal(digits), rounding=ROUND_HALF_UP)
-    except (InvalidOperation, ValueError):
-        # 识别结果里出现「约 105 元」「1,200」这类脏数据是常态，
-        # 存 NULL 让前端显示成待补，比让整个请求 500 更好用。
-        return None
+    # DocumentCreate 已校验格式和精度；这里仅补齐小数位。
+    return Decimal(text).quantize(Decimal(digits))
 
 
 def _clean_text(text: str | None) -> str | None:

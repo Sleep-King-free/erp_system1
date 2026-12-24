@@ -23,7 +23,7 @@
   <view class="thumb-row">
     <image class="thumb" src="{{imagePath}}" mode="aspectFill" bindtap="previewImage" />
     <view class="thumb-info flex-1">
-      <view class="thumb-title">已识别，请核对</view>
+      <view class="thumb-title">{{recognitionFailed ? '识别失败，请手动填写' : '已识别，请核对'}}</view>
       <view class="thumb-sub">下面每一项都可以改，改了再保存</view>
     </view>
     <view class="retake" bindtap="retake">重选</view>
@@ -33,18 +33,9 @@
   <view class="card">
     <view class="form-row">
       <text class="form-label">类型</text>
-      <view class="seg">
-        <view
-          class="seg-item {{form.document_type === '采购单' ? 'on' : ''}}"
-          data-index="0"
-          bindtap="onTypeSelect"
-        >采购单</view>
-        <view
-          class="seg-item {{form.document_type === '销售单' ? 'on' : ''}}"
-          data-index="1"
-          bindtap="onTypeSelect"
-        >销售单</view>
-      </view>
+      <picker class="form-input" mode="selector" range="{{types}}" value="{{typeIndex}}" bindchange="onTypeSelect">
+        <view class="type-choice">{{form.document_type || '请选择单据类型'}}　⌄</view>
+      </picker>
     </view>
     <view class="line"></view>
 
@@ -61,7 +52,7 @@
     </view>
     <view class="line"></view>
 
-    <picker mode="date" value="{{form.document_date}}" bindchange="onDate">
+    <picker mode="date" value="{{pickerDate}}" bindchange="onDate">
       <view class="form-row">
         <text class="form-label">日期</text>
         <view class="form-input {{form.document_date ? '' : 'ph'}}">
@@ -169,7 +160,7 @@
 
   <!-- 保存 -->
   <view class="save-bar">
-    <button class="save-btn" loading="{{saving}}" bindtap="save">确认保存</button>
+    <button class="save-btn" loading="{{saving}}" disabled="{{saving}}" bindtap="save">确认保存</button>
   </view>
   <view class="safe-bottom"></view>
 </view>

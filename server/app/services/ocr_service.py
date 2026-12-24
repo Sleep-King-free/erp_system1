@@ -11,6 +11,8 @@
 """
 import base64
 import json
+import re
+from decimal import Decimal
 
 from app.core.config import settings
 
@@ -46,7 +48,7 @@ def _parse_json(content: str) -> dict:
         if content.lower().startswith("json"):
             content = content[4:]
         content = content.strip()
-    return json.loads(content)
+    return json.loads(content, parse_float=Decimal)
 
 
 def _clean_text(value) -> str:
@@ -67,17 +69,27 @@ def _clean_number(value) -> str:
     text = str(value).strip()
     if not text:
         return ""
-    for ch in (",", "，", "¥", "￥", "$", "元", " "):
-        text = text.replace(ch, "")
-    return text.strip()
+    # 仅剥离明确的货币标记和完整的千分位。保留 "1,2" 等疑似误读供人工纠正。
+    match = re.fullmatch(
+        r"[¥￥$]?\s*([+-]?(?:[0-9]{1,3}(?:[,，][0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)\s*元?",
+        text,
+    )
+    return match[1].replace(",", "").replace("，", "") if match else text
 
 
 def _normalize(raw: dict) -> dict:
     """把模型返回的中文键结构，映射成与 documents 表一致的英文键结构。"""
+    if not isinstance(raw, dict):
+        raise OcrError("模型返回的单据格式异常")
+    rows = raw.get("明细")
+    if rows is None or rows == "":
+        rows = []
+    if not isinstance(rows, list):
+        raise OcrError("模型返回的明细不是列表，请重新识别或手动填写")
     items = []
-    for row in raw.get("明细") or []:
+    for index, row in enumerate(rows, 1):
         if not isinstance(row, dict):
-            continue
+            raise OcrError(f"第 {index} 行明细格式异常，请重新识别或手动填写")
         items.append(
             {
                 "product_name": _clean_text(row.get("品名")),
@@ -149,7 +161,7 @@ def recognize_document(image_bytes: bytes, mime: str) -> dict:
             resp.raise_for_status()
             data = resp.json()
     except httpx.HTTPStatusError as exc:
-        raise OcrError(f"模型接口返回 {exc.response.status_code}：{exc.response.text[:200]}") from exc
+        raise OcrError(f"模型接口返回 {exc.response.status_code}，请稍后重试") from exc
     except httpx.ConnectError as exc:
         # 证书校验失败几乎都是本机代理/抓包工具拦了 HTTPS，把原因直接写在报错里，省得只看到 ConnectError
         if "CERTIFICATE_VERIFY_FAILED" in str(exc):
@@ -157,7 +169,7 @@ def recognize_document(image_bytes: bytes, mime: str) -> dict:
                 "SSL 证书校验失败：本机有代理或抓包工具在拦截 HTTPS，"
                 "请关闭代理后重试，或把该代理的根证书加入信任"
             ) from exc
-        raise OcrError(f"连接模型接口失败：{exc}") from exc
+        raise OcrError("连接模型接口失败，请稍后重试") from exc
     except httpx.TimeoutException as exc:
         raise OcrError("调用模型接口超时（60 秒），请稍后重试或压缩图片") from exc
     except Exception as exc:  # 其余网络异常
@@ -165,8 +177,10 @@ def recognize_document(image_bytes: bytes, mime: str) -> dict:
 
     try:
         content = data["choices"][0]["message"]["content"]
+        if not isinstance(content, str):
+            raise OcrError("模型返回内容不是文本")
         raw = _parse_json(content)
-    except (KeyError, IndexError, json.JSONDecodeError) as exc:
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
         raise OcrError("模型返回内容不是合法 JSON") from exc
 
     return _normalize(raw)

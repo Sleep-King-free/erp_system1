@@ -161,23 +161,13 @@
 }
 
 /* 类型切换 */
-.seg {
-  display: flex;
-  flex: 1;
-}
-
-.seg-item {
+.type-choice {
+  display: inline-block;
   padding: 10rpx 30rpx;
-  margin-right: 16rpx;
   font-size: 26rpx;
-  color: #666666;
-  background: #f2f2f2;
+  color: #12634d;
+  background: #e6f5ef;
   border-radius: 30rpx;
-}
-
-.seg-item.on {
-  background: #07c160;
-  color: #ffffff;
 }
 
 /* 明细 */
