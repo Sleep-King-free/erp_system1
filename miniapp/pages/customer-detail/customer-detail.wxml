@@ -61,7 +61,7 @@
       <view class="analysis-title">客户分析报告</view>
       <view class="analysis-note">基于已保存的聊天记录生成。本次登录期间可临时回看最近 10 位生成过报告的客户，每位最多 3 版。重启小程序后清空。</view>
       <view wx:if="{{draft}}" class="analysis-alert">未保存的草稿不会参与分析。</view>
-      <button class="analysis-run" loading="{{analyzing}}" disabled="{{analyzing}}" bindtap="generateReport">{{analyzing ? '正在处理，请稍候' : report ? '生成新版本' : '生成分析报告'}}</button>
+      <button class="analysis-run" loading="{{analyzing || reportPending}}" disabled="{{analyzing || reportPending}}" bindtap="generateReport">{{reportPending ? '正在生成，请勿重复提交' : analyzing ? '请确认生成' : report ? '生成新版本' : '生成分析报告'}}</button>
       <view wx:if="{{reportError}}" class="analysis-alert">{{reportError}}{{report ? ' 下方为此前生成的版本。' : ''}}</view>
       <view wx:if="{{versions.length > 1}}">
         <view class="analysis-note">本次生成记录 · 点击版本回看</view>
@@ -73,7 +73,7 @@
       <view class="analysis-alert" wx:if="{{report.fallback}}">AI 暂不可用。此版本仅为占位，已隐藏示例结论。</view>
       <block wx:else>
         <view class="analysis-alert">待确认 · 请对照原文核实。可信度分级仅供参考，审核结果以后台为准。</view>
-        <button class="review-link" size="mini" bindtap="reviewSource" data-field="0" disabled="{{analyzing}}">查看全部聊天记录</button>
+        <button class="review-link" size="mini" bindtap="reviewSource" data-field="0" disabled="{{analyzing || reportPending}}">查看全部聊天记录</button>
         <view class="analysis-alert" wx:if="{{reportStale}}">此报告未包含刚保存的聊天记录。</view>
         <view class="analysis-row" wx:for="{{report.sections}}" wx:key="title">
           <view class="analysis-label">{{item.title}}</view>
@@ -88,7 +88,7 @@
           <view class="{{item.caution ? 'analysis-alert' : 'analysis-note'}}">{{item.guidance}}</view>
           <text selectable>{{item.value}}</text>
           <view class="analysis-note">原文依据 · {{item.source || '未提供'}}</view>
-          <button wx:if="{{item.source}}" class="review-link" size="mini" bindtap="reviewSource" data-field="{{item.id}}" disabled="{{analyzing}}">核对原文</button>
+          <button wx:if="{{item.source}}" class="review-link" size="mini" bindtap="reviewSource" data-field="{{item.id}}" disabled="{{analyzing || reportPending}}">核对原文</button>
         </view>
       </block>
     </view>

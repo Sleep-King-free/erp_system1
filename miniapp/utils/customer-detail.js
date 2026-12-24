@@ -15,7 +15,7 @@ const { getToken } = require('./request');
 module.exports = function createDetail(request, wx) {
   return {
     data: {
-      reportOpen: false, analyzing: false, report: null, versions: [], reportError: '', reportStale: false, review: null,
+      reportOpen: false, analyzing: false, reportPending: false, report: null, versions: [], reportError: '', reportStale: false, review: null,
       importing: false, fromFile: false, importError: '',
       levelSaving: false, levelError: '',
       chatOpen: false, saving: false, reading: false, chatError: '',
@@ -52,6 +52,7 @@ module.exports = function createDetail(request, wx) {
         if (this.detailToken) {
           const version = this.data.report && this.data.report.version;
           this.setData(recent.view(this.detailToken, this.customerId, version));
+          analyze.resume(this, getToken);
         }
         this.setData({ customer: {
           name: result.name || '未填写姓名',
@@ -164,7 +165,7 @@ module.exports = function createDetail(request, wx) {
 
     reviewSource(e) {
       const { report, reportOpen, analyzing, reading } = this.data;
-      if (!reportOpen || !report || report.fallback || analyzing || reading || this.disposed) return;
+      if (!reportOpen || !report || report.fallback || analyzing || this.data.reportPending || reading || this.disposed) return;
       if (!this.detailToken || this.detailToken !== getToken()) {
         this.setData({ report: null, versions: [], reportError: '登录状态已变更，请重新打开客户。' });
         return;
