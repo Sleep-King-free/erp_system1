@@ -19,6 +19,15 @@ const owners=computed(()=>{
   }
   return [...groups.values()].sort((a,b)=>a.id-b.id)
 })
+const ownerQuery=ref(''), ownerPage=ref(1)
+const matchingOwners=computed(()=>{
+  const keyword=ownerQuery.value.trim().replace(/^#\s*/, '')
+  return owners.value.filter(group=>String(group.id).includes(keyword))
+})
+watch(ownerQuery,()=>ownerPage.value=1)
+watch(()=>matchingOwners.value.length,count=>{
+  ownerPage.value=Math.min(ownerPage.value, Math.max(1,Math.ceil(count/10)))
+})
 const vipCount=computed(()=>owners.value.reduce((sum,group)=>
   owner.value==null || owner.value===group.id ? sum+group.vip : sum,0))
 function showDirectory(){
@@ -72,16 +81,22 @@ onMounted(load)
   <button :class="{active:directory}" @click="showDirectory">业务员列表 <ArrowRight class="icon"/><strong>{{owners.length}}</strong></button>
 </div>
 <section v-if="directory" class="panel">
+  <div class="filters">
+    <el-input v-model="ownerQuery" clearable :prefix-icon="Search" placeholder="搜索业务员编号" aria-label="搜索业务员编号" />
+  </div>
   <div class="tablewrap">
     <table class="roster">
       <thead><tr><th>业务员</th><th>名下客户</th><th>VIP 客户</th><th>操作</th></tr></thead>
-      <tbody><tr v-for="o in owners" :key="o.id" @click="showCustomers(o.id)">
+      <tbody><tr v-for="o in matchingOwners.slice((ownerPage-1)*10,ownerPage*10)" :key="o.id" @click="showCustomers(o.id)">
         <td>业务员 #{{o.id}}</td><td>{{o.count}}</td><td>{{o.vip}}</td>
         <td><button class="link" :aria-label="'查看业务员 #'+o.id+' 的客户'">查看客户 <ArrowRight class="icon"/></button></td>
       </tr></tbody>
     </table>
   </div>
-  <el-empty v-if="!owners.length" description="暂无客户归属记录"/>
+  <el-empty v-if="!matchingOwners.length" :description="owners.length?'没有匹配的业务员':'暂无客户归属记录'"/>
+  <footer class="bar">共 {{matchingOwners.length}} 位业务员
+    <el-pagination class="end" v-model:current-page="ownerPage" :page-size="10" :total="matchingOwners.length" layout="prev, pager, next" hide-on-single-page />
+  </footer>
 </section>
 <section v-else class="panel">
 <div v-if="owner!=null" class="scope bar">
