@@ -26,8 +26,40 @@ function view(token, id, version) {
     report: current ? current.report : null,
     reportStale: current ? current.stale : false,
     versions: list.map(entry => entry.report.version),
+    compareVersions: list.filter(entry => entry !== current && !entry.report.fallback)
+      .map(entry => entry.report.version),
+    comparison: null,
     reportError: warnings.get(id) || '',
   };
+}
+
+function parts(report) {
+  const rows = new Map();
+  for (const section of report.sections) rows.set('section:' + section.title, section);
+  for (const field of report.fields) {
+    const key = 'field:' + field.key;
+    const value = field.value + ' · 可信度 ' + field.confidence + '\n原文依据 · ' + (field.source || '未提供');
+    const previous = rows.get(key);
+    rows.set(key, { title: field.title + '（字段）', value: previous ? previous.value + '\n' + value : value });
+  }
+  return rows;
+}
+
+function compare(token, id, a, b) {
+  if (!token || token !== session || a === b) return null;
+  const reports = (customers.get(id) || []).map(entry => entry.report)
+    .filter(report => !report.fallback && (report.version === a || report.version === b))
+    .sort((left, right) => left.version - right.version);
+  if (reports.length !== 2) return null;
+  const [before, after] = reports.map(parts);
+  const changes = [];
+  for (const key of new Set([...before.keys(), ...after.keys()])) {
+    const left = before.get(key), right = after.get(key);
+    if (left && right && left.value === right.value) continue;
+    changes.push({ key, title: (left || right).title,
+      before: left ? left.value : '该版未提供', after: right ? right.value : '该版未提供' });
+  }
+  return { from: reports[0].version, to: reports[1].version, changes };
 }
 
 function remember(token, id, report, stale) {
@@ -86,4 +118,4 @@ function start(token, id, generate, getToken) {
   return job;
 }
 
-module.exports = { clear, view, markStale, forget, current, start };
+module.exports = { clear, view, compare, markStale, forget, current, start };

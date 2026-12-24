@@ -31,6 +31,10 @@
 .analysis-run { margin-top:14px; background:#12634d; color:white; font-size:15px; }
 .analysis-row { border-top:1px solid #e5efea; margin-top:14px; padding-top:12px; white-space:pre-wrap; }
 .analysis-label { color:#12634d; font-weight:600; margin-bottom:4px; }
+.diff-pair { display:flex; flex-wrap:wrap; gap:8px; }
+.diff-old,.diff-new { flex:1 1 190px; min-width:0; padding:10px; border-radius:8px; background:#f4f6f5; }
+.diff-new { background:#e6f4ed; }
+.diff-pair view > view { color:#426458; font-size:13px; font-weight:600; }
 .review-link { margin:10px 8px 0 0; color:#12634d; background:#e6f4ed; font-size:13px; }
 .version-list { display:flex; flex-wrap:wrap; }
 .version-list .review-link { padding:0 10px; line-height:34px; }

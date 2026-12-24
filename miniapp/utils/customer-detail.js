@@ -15,6 +15,7 @@ const { getToken } = require('./request');
 module.exports = function createDetail(request, wx) {
   return {
     data: {
+      compareVersions: [], comparison: null,
       reportOpen: false, analyzing: false, reportPending: false, report: null, versions: [], reportError: '', reportStale: false, review: null,
       importing: false, fromFile: false, importError: '',
       levelSaving: false, levelError: '',
@@ -151,8 +152,19 @@ module.exports = function createDetail(request, wx) {
       if (tab !== 'chat') this.setData({ chatOpen: false, reportOpen: tab === 'report', review: null });
     },
 
+    compareVersion(e) {
+      const { report, reportOpen, analyzing, reportPending } = this.data;
+      if (!reportOpen || !report || report.fallback || analyzing || reportPending || this.disposed) return;
+      if (!this.detailToken || this.detailToken !== getToken()) {
+        this.setData({ report: null, versions: [], comparison: null, reportError: '登录状态已变更，请重新打开客户。' });
+        return;
+      }
+      const version = Number(e.currentTarget.dataset.version);
+      this.setData({ comparison: recent.compare(this.detailToken, this.customerId, report.version, version) });
+    },
+
     selectVersion(e) {
-      if (!this.data.reportOpen || this.data.analyzing || this.disposed) return;
+      if (!this.data.reportOpen || this.data.analyzing || this.data.reportPending || this.disposed) return;
       if (!this.detailToken || this.detailToken !== getToken()) {
         this.setData({ report: null, versions: [], reportError: '登录状态已变更，请重新打开客户。' });
         return;

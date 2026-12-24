@@ -70,6 +70,21 @@
         </view>
       </view>
     </view>
+    <view wx:if="{{report && !report.fallback && compareVersions.length}}" class="analysis-card">
+      <view class="analysis-title">对比第 {{report.version}} 版</view>
+      <button wx:for="{{compareVersions}}" wx:key="*this" class="review-link" size="mini" disabled="{{analyzing || reportPending}}" data-version="{{item}}" bindtap="compareVersion">与第 {{item}} 版对比</button>
+      <block wx:if="{{comparison}}">
+        <button class="review-link" size="mini" bindtap="compareVersion" data-version="0">收起对比</button>
+        <view class="analysis-note">{{comparison.changes.length ? '仅展示变化的内容，请对照原文核实。' : '两版返回的分析内容一致。'}}</view>
+        <view class="analysis-row" wx:for="{{comparison.changes}}" wx:key="key">
+          <view class="analysis-label">{{item.title}}</view>
+          <view class="diff-pair">
+            <view class="diff-old"><view>第 {{comparison.from}} 版</view><text selectable>{{item.before}}</text></view>
+            <view class="diff-new"><view>第 {{comparison.to}} 版</view><text selectable>{{item.after}}</text></view>
+          </view>
+        </view>
+      </block>
+    </view>
     <view wx:if="{{report}}" class="analysis-card">
       <view class="analysis-title">第 {{report.version}} 版 · {{report.fallback ? '降级占位' : 'AI 生成'}}</view>
       <view class="analysis-alert" wx:if="{{report.fallback}}">AI 暂不可用。此版本仅为占位，已隐藏示例结论。</view>
