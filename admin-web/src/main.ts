@@ -7,13 +7,15 @@ import './style.css'
 import App from './App.vue'
 import Login from './Login.vue'
 import Customers from './Customers.vue'
+import Documents from './Documents.vue'
 import {useSession,expired} from './api'
 
 const app=createApp(App)
 app.use(createPinia())
 for(const c of [ElButton,ElInput,ElSelect,ElOption,ElPagination,ElDrawer,ElEmpty,ElAlert,ElSkeleton]) app.component(c.name!,c)
 const router=createRouter({history:createWebHashHistory(),routes:[
-  {path:'/login',component:Login},{path:'/',component:Customers},{path:'/:pathMatch(.*)*',redirect:'/'}
+  {path:'/login',component:Login},{path:'/',component:Customers},
+  {path:'/documents',component:Documents},{path:'/:pathMatch(.*)*',redirect:'/'}
 ]})
 router.beforeEach(to=>{
   if(!useSession().user && to.path!='/login') return '/login'

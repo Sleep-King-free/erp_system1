@@ -1,17 +1,20 @@
 """单据接口：识别 → 入账 → 查询。"""
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
+from app.api.v1.auth import get_current_admin
 from app.db.session import get_db
 from app.models import Document, DocumentItem
 from app.schemas.document import (
     DocumentCreate,
     DocumentDetailOut,
+    DocumentItemDetailOut,
     DocumentOut,
     DocumentPageOut,
     DocumentRecognizedOut,
@@ -21,7 +24,7 @@ from app.services.ocr_service import OcrError, recognize_document
 
 router = APIRouter(prefix="/api/v1", tags=["document"])
 
-# 鉴权暂缓：与 tag.py 保持一致（该文件同样未挂鉴权），联调时统一加 get_current_user
+# 管理台查询单独校验管理员。旧版小程序接口的鉴权仍需团队统一接入。
 
 
 # ---------- 工具函数 ----------
@@ -229,6 +232,10 @@ def list_documents(
     if status:
         conditions.append(Document.status == status)
 
+    return _document_page(db, conditions, page, page_size)
+
+
+def _document_page(db, conditions, page, page_size):
     total = db.scalar(select(func.count()).select_from(Document).where(*conditions)) or 0
 
     rows = db.scalars(
@@ -309,5 +316,69 @@ def get_document(document_id: int, db: Session = Depends(get_db)):
     ).all()
 
     detail = DocumentDetailOut.model_validate(document)
-    detail.items = items  # 交给 Pydantic 按 DocumentItemDetailOut 校验并序列化
+    detail.items = [DocumentItemDetailOut.model_validate(item) for item in items]
     return detail
+
+
+# 管理后台只读台账。核对结果供人工查看，不写回原单或改变确认状态。
+@router.get(
+    "/admin/documents", response_model=DocumentPageOut,
+    response_model_exclude={"items": {"__all__": {"source_image"}}},
+    dependencies=[Depends(get_current_admin)],
+)
+def admin_documents(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=100),
+    q: str = Query("", max_length=100),
+    document_type: str | None = Query(None, max_length=20),
+    status: Literal["PENDING", "CONFIRMED"] | None = None,
+    db: Session = Depends(get_db),
+):
+    conditions = []
+    if keyword := q.strip():
+        conditions.append(or_(
+            Document.document_no.icontains(keyword, autoescape=True),
+            Document.partner_name.icontains(keyword, autoescape=True),
+        ))
+    if document_type:
+        conditions.append(Document.document_type == document_type)
+    if status:
+        conditions.append(Document.status == status)
+    return _document_page(db, conditions, page, page_size)
+
+
+class DocumentReview(DocumentDetailOut):
+    line_notes: dict[int, str]
+    item_total: Decimal | None
+    difference: Decimal | None
+
+
+@router.get(
+    "/admin/documents/{document_id}", response_model=DocumentReview,
+    response_model_exclude={"source_image"}, dependencies=[Depends(get_current_admin)],
+)
+def admin_document_detail(document_id: int, db: Session = Depends(get_db)):
+    detail = get_document(document_id, db)
+    notes = {}
+    total = Decimal("0.00")
+    complete = bool(detail.items)
+    for line in detail.items:
+        if not line.is_valid or line.quantity is None:
+            notes[line.id] = "缺少数量" if line.quantity is None else "无效行"
+            complete = False
+            continue
+        if line.amount is None:
+            notes[line.id] = "缺少金额"
+            complete = False
+            continue
+        total += line.amount
+        if line.unit_price is None:
+            notes[line.id] = "缺少单价"
+        else:
+            expected = (line.quantity * line.unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if expected != line.amount:
+                notes[line.id] = f"数量 × 单价为 {expected}，请核对折扣或录入值"
+    return DocumentReview(
+        **detail.model_dump(), line_notes=notes, item_total=total if complete else None,
+        difference=detail.total_amount - total if complete and detail.total_amount is not None else None,
+    )

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import {computed,ref,watch,onMounted} from 'vue'
-import {useRouter} from 'vue-router'
 import {Search,Refresh,ArrowRight} from '@element-plus/icons-vue'
-import {api,message,useSession,type Customer} from './api'
+import {api,message,type Customer} from './api'
 import Editor from './Editor.vue'
 import {ElMessage} from 'element-plus'
 import Detail from './Detail.vue'
 import TagDictionary from './TagDictionary.vue'
-const session=useSession(), router=useRouter()
 const rows=ref<Customer[]>([]),busy=ref(false),error=ref(''),q=ref(''),owner=ref<number>(),vip=ref(false),page=ref(1),current=ref<Customer>()
 const directory=ref(false), tagsOpen=ref(false)
 const owners=computed(()=>{
@@ -56,10 +54,8 @@ async function saved(text:string){
   await load()
 }
 onMounted(load)
-function exit(){session.signOut();void router.replace('/login')}
 </script>
 <template>
-<header><div class="wrap bar"><div class="brand"><b class="symbol">◒</b>智企盈辉</div><span>管理后台</span><div class="account">{{session.user?.username}}　<button @click="exit">退出登录</button></div></div></header>
 <main class="wrap workspace">
 <div class="bar actions">
   <h1>{{directory?'业务员列表':'客户档案'}}</h1>
