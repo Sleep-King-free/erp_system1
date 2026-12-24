@@ -11,10 +11,12 @@ function conversation(content) {
 
 const analyze = require('./report');
 const recent = require('./recent-reports');
+const followUp = require('./follow-up');
 const { getToken } = require('./request');
 module.exports = function createDetail(request, wx) {
   return {
     data: {
+      followOpen: false, followDraft: null, followRows: [], followError: '', followToday: '',
       compareVersions: [], comparison: null,
       reportOpen: false, analyzing: false, reportPending: false, report: null, versions: [], reportError: '', reportStale: false, review: null,
       importing: false, fromFile: false, importError: '',
@@ -25,6 +27,8 @@ module.exports = function createDetail(request, wx) {
       orders: [], orderPage: 0, orderTotal: 0,
       orderLoading: false, orderError: '', ordersFinished: false,
     },
+
+    ...followUp.methods(getToken),
 
     onLoad(options) {
       this.detailToken = wx.getStorageSync ? getToken() : '';
@@ -51,6 +55,7 @@ module.exports = function createDetail(request, wx) {
           throw new Error('客户资料返回异常，请重试');
         }
         if (this.detailToken) {
+          this.setData(followUp.open(this.detailToken, this.customerId));
           const version = this.data.report && this.data.report.version;
           this.setData(recent.view(this.detailToken, this.customerId, version));
           analyze.resume(this, getToken);
@@ -68,6 +73,8 @@ module.exports = function createDetail(request, wx) {
       } catch (error) {
         if (!this.disposed) {
           recent.forget(this.detailToken, this.customerId);
+          if ([401, 403, 404].includes(error.statusCode)) followUp.forget(this.detailToken, this.customerId);
+          this.setData({ followRows: [], followDraft: null });
           this.setData({ report: null, versions: [], review: null, error: error.message || '客户资料加载失败，请重试' });
         }
       } finally {
@@ -149,7 +156,7 @@ module.exports = function createDetail(request, wx) {
         this.setData({ review: null });
         return this.readChats();
       }
-      if (tab !== 'chat') this.setData({ chatOpen: false, reportOpen: tab === 'report', review: null });
+      if (tab !== 'chat') this.setData({ chatOpen: false, reportOpen: tab === 'report', followOpen: tab === 'follow', review: null });
     },
 
     compareVersion(e) {
@@ -196,7 +203,7 @@ module.exports = function createDetail(request, wx) {
 
     toggleChat() {
       if (this.data.importing || this.data.saving || this.data.reading) return;
-      this.setData({ chatOpen: !this.data.chatOpen, reportOpen: false });
+      this.setData({ chatOpen: !this.data.chatOpen, reportOpen: false, followOpen: false });
       if (this.data.chatOpen) return this.readChats();
     },
 

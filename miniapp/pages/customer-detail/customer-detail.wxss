@@ -41,6 +41,11 @@
 .version-list .current-version[disabled] { color:#fff; background:#12634d; opacity:1; font-weight:600; }
 .chat .analysis-card { word-break:break-all; white-space:pre-wrap; }
 .tabs .pane::after { border:0; }
+.follow-reference { background:#edf7f3; padding:10px; margin-top:12px; border-radius:8px; white-space:pre-wrap; }
+.follow-reference .review-link { display:block; width:fit-content; }
+.follow-time { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; }
+.follow-time picker { background:#f1f6f4; border-radius:8px; padding:8px; flex:auto; font-size:14px; text-align:center; }
+.follow-time button { margin:0; font-size:13px; padding:0 8px; }
 .tabs .active { color:#12634d; border-color:#15795c; }
 .chat { padding:20rpx 24rpx 56rpx; background:#f2f5f4; }
 .composer { background:white; padding:20rpx; border-radius:20rpx; }

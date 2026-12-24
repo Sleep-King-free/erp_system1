@@ -8,17 +8,20 @@ const { API } = require('./config');
 
 const TOKEN_KEY = 'erp_token';
 const recentReports = require('./recent-reports');
+const followUp = require('./follow-up');
 
 function getToken() {
   return wx.getStorageSync(TOKEN_KEY) || '';
 }
 
 function setToken(token) {
+  followUp.clear();
   recentReports.clear();
   wx.setStorageSync(TOKEN_KEY, token);
 }
 
 function clearToken() {
+  followUp.clear();
   recentReports.clear();
   wx.removeStorageSync(TOKEN_KEY);
 }
@@ -85,7 +88,9 @@ function request(opt) {
           msg = d[0].msg || msg;
         }
         if (!opt.quiet) wx.showToast({ title: msg, icon: 'none', duration: 2500 });
-        reject(new Error(msg));
+        const error = new Error(msg);
+        error.statusCode = res.statusCode;
+        reject(error);
       },
       fail(err) {
         if (loading) wx.hideLoading();

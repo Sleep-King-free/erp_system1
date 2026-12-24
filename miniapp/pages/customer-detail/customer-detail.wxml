@@ -18,8 +18,9 @@
   </view>
   <view class="tabs">
     <button class="pane {{chatOpen ? 'active' : ''}}" data-tab="chat" bindtap="selectPane">聊天记录</button>
-    <button class="pane {{!chatOpen && !reportOpen ? 'active' : ''}}" data-tab="profile" bindtap="selectPane">资料与订单</button>
+    <button class="pane {{!chatOpen && !reportOpen && !followOpen ? 'active' : ''}}" data-tab="profile" bindtap="selectPane">资料与订单</button>
     <button class="pane report-tab {{reportOpen ? 'active' : ''}}" data-tab="report" bindtap="selectPane">分析报告</button>
+    <button class="pane follow-tab {{followOpen ? 'active' : ''}}" data-tab="follow" bindtap="selectPane">跟进记录</button>
   </view>
   <view class="chat" wx:if="{{chatOpen}}">
     <view wx:if="{{review}}" class="analysis-card">
@@ -55,6 +56,39 @@
           </view>
         </view>
       </block>
+  </view>
+  <view wx:elif="{{followOpen}}" class="analysis">
+    <view class="analysis-card">
+      <view class="analysis-title">记录跟进</view>
+      <view class="analysis-alert">仅在本次登录期间暂存。退出登录或重启后清空，不会同步或发送提醒。</view>
+      <view wx:if="{{followDraft.advice}}" class="follow-reference">
+        <view class="analysis-label">第 {{followDraft.version}} 版行动建议 · 仅供参考</view>
+        <text selectable>{{followDraft.advice}}</text>
+        <button class="review-link" size="mini" data-field="clearAdvice" bindtap="editFollow">取消关联</button>
+      </view>
+      <textarea class="draft-input" placeholder="实际沟通结果、客户反馈和下一步安排" maxlength="1000" data-field="content" value="{{followDraft.content}}" bindinput="editFollow"/>
+      <view class="analysis-note">下次跟进（选填，按本机时间）</view>
+      <view class="follow-time">
+        <picker mode="date" start="{{followToday}}" value="{{followDraft.date || followToday}}" data-field="date" bindchange="editFollow">
+          <view>{{followDraft.date || '选择日期'}}</view>
+        </picker>
+        <picker mode="time" value="{{followDraft.time || '09:00'}}" data-field="time" bindchange="editFollow">
+          <view>{{followDraft.time || '选择时间'}}</view>
+        </picker>
+        <button wx:if="{{followDraft.date || followDraft.time}}" size="mini" data-field="clearTime" bindtap="editFollow">清除</button>
+      </view>
+      <view wx:if="{{followError}}" class="analysis-alert">{{followError}}</view>
+      <button class="analysis-run" disabled="{{!followDraft.content}}" bindtap="saveFollow">暂存跟进记录</button>
+    </view>
+    <view class="analysis-card">
+      <view class="analysis-title">本次跟进 · {{followRows.length}} 条</view>
+      <view class="analysis-note" wx:if="{{!followRows.length}}">暂无暂存记录</view>
+      <view wx:for="{{followRows}}" wx:key="id" class="analysis-row">
+        <view class="analysis-note">{{item.created}}{{item.version ? ' · 参考第 ' + item.version + ' 版报告' : ''}}</view>
+        <text selectable>{{item.content}}</text>
+        <view wx:if="{{item.next}}" class="analysis-label">下次跟进 · {{item.next}}</view>
+      </view>
+    </view>
   </view>
   <view wx:elif="{{reportOpen}}" class="analysis">
     <view class="analysis-card">
@@ -95,6 +129,9 @@
         <view class="analysis-row" wx:for="{{report.sections}}" wx:key="title">
           <view class="analysis-label">{{item.title}}</view>
           <text selectable>{{item.value}}</text>
+          <view wx:if="{{item.title === '行动建议'}}">
+            <button class="review-link" size="mini" disabled="{{analyzing || reportPending}}" bindtap="followAdvice">参考建议写跟进</button>
+          </view>
         </view>
         <view class="analysis-row">
           <view class="analysis-title">字段与依据</view>
