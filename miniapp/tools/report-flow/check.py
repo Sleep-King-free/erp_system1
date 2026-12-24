@@ -44,7 +44,7 @@ def analyze(text):
 ai.generate_analysis_report = analyze
 sys.modules[ai.__name__] = ai
 
-from app.api.v1 import chat, customer, order, report
+from app.api.v1 import audit, chat, customer, order, report
 from app.core.security import create_access_token
 from app.db.session import Base, get_db
 from app.models import (AnalysisField, AnalysisReport, AuditTask, Customer,
@@ -62,12 +62,13 @@ def database():
 
 app = FastAPI()
 app.dependency_overrides[get_db] = database
-for module in (customer, chat, order, report):
+for module in (customer, chat, order, report, audit):
     app.include_router(module.router)
 
 with Session(engine) as db:
     db.add_all(User(id=i, username=f"fixture{i}", password_hash="unused", role="SALES")
                for i in (1, 2))
+    db.add(User(id=3, username="fixture-admin", password_hash="unused", role="ADMIN"))
     db.add(Tag(id=1, name="预算已知"))
     db.flush()
     db.add(TagRule(keyword="预算", tag_id=1))
@@ -98,6 +99,14 @@ with TestClient(app) as client:
             page.stdin.close()
         if page.wait() != 0:
             raise SystemExit("小程序页面校验失败")
+    tasks_url = "/api/v1/audit/tasks"
+    assert client.get(tasks_url).status_code == 401
+    assert client.get(tasks_url, headers=headers).status_code == 403
+    admin = {"Authorization": "Bearer " + create_access_token(3, "ADMIN")}
+    response = client.get(tasks_url, headers=admin)
+    assert response.status_code == 200
+    tasks = response.json()
+    assert all(task["status"] == "PENDING" for task in tasks)
 
 first = "客户：预算三万元以内"
 both = first + "\n销售：周四演示"
@@ -110,6 +119,9 @@ with Session(engine) as db:
     assert db.query(CustomerTag).filter_by(customer_id=1, tag_id=1).count() == 1
     pending = db.scalars(select(AuditTask.report_id).where(AuditTask.status == "PENDING")).all()
     assert sorted(pending) == sorted([reports[1].id, reports[2].id])
+    assert sorted(task["report_id"] for task in tasks) == sorted(pending)
+    assert len({task["id"] for task in tasks}) == len(tasks)
+    print("PASS 待审核列表：未登录 401、销售 403、管理员 200，任务与数据库一致")
     stored = [db.query(AnalysisField).filter_by(report_id=r.id).count() for r in reports]
     assert stored == [1, 1, 0]
 print("PASS 聊天聚合、版本保留、标签去重、审核分流、降级")
