@@ -12,6 +12,12 @@
   <view class="count">共 {{total}} 笔</view>
 </view>
 
+<view class="demo-entry" bindtap="openLedger" hover-class="row-hover">
+  <text class="demo-title">模拟台账</text>
+  <text>物料、订单与库存流水</text>
+  <text class="demo-link">只读  ›</text>
+</view>
+
 <!-- 列表主体：仿微信聊天列表，一行一条，左侧标签块 + 右侧信息 -->
 <view class="list" wx:if="{{list.length > 0}}">
   <view

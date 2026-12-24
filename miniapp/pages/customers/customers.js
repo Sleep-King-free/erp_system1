@@ -32,16 +32,33 @@ function summary(rows, id) {
 
 Page({
   data: { visible: [], keyword: '', vipOnly: false, loading: false, error: '',
-    pending: 0, failed: 0, previewing: false },
+    pending: 0, failed: 0, previewing: false, wide: false, panels: [], selectedId: 0 },
 
-  onShow() { return this.loadCustomers(); },
-  onHide() { this.generation++; },
+  onShow() {
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync && wx.getSystemInfoSync();
+    this.resize(info && info.windowWidth);
+    return this.loadCustomers();
+  },
+  onResize(event) { this.resize(event.size.windowWidth); },
+  resize(width) {
+    // 缩窄时保留正在编辑的详情，改成单栏并显示返回入口。
+    this.setData({ wide: width >= 760 });
+  },
+  onHide() {
+    this.generation++;
+    if (this.data.previewing) this.setData({ previewing: false });
+  },
   onUnload() { this.generation++; },
   onPullDownRefresh() {
     return this.loadCustomers().finally(() => wx.stopPullDownRefresh());
   },
 
   async loadCustomers() {
+    const sameUser = this.token === getToken();
+    if (!sameUser || !this.drafts) this.drafts = new Map();
+    const selected = sameUser ? this.data.selectedId : 0;
+    if (selected && !this.rememberPanel()) return this.morePreviews();
+    this.setData({ panels: [], selectedId: 0 });
     const generation = this.generation = (this.generation || 0) + 1;
     this.token = getToken();
     this.rows = [];
@@ -51,6 +68,9 @@ Page({
       if (generation !== this.generation || this.token !== getToken()) return;
       if (!Array.isArray(result)) throw Error('客户数据格式异常，请重试');
       this.rows = result.map(contact);
+      const allowed = new Set(this.rows.map(row => row.id));
+      for (const id of this.drafts.keys()) if (!allowed.has(id)) this.drafts.delete(id);
+      if (selected && allowed.has(selected)) this.openPanel(selected);
       this.filterCustomers();
       this.setData({ loading: false });
       await this.morePreviews();
@@ -73,10 +93,11 @@ Page({
           const chats = await request({ url: '/chat-records', data: { customer_id: row.id },
             quiet: true, timeout: 6000 });
           if (!active()) return;
-          Object.assign(row, summary(chats, row.id));
+          const result = summary(chats, row.id);
+          if (!row.latest || result.latest >= row.latest) Object.assign(row, result);
         } catch (_) {
           if (!active()) return;
-          row.state = 'failed';
+          if (!row.latest) row.state = 'failed';
         }
       }
     };
@@ -88,8 +109,50 @@ Page({
   },
 
   goCustomer(event) {
-    const id = event.currentTarget.dataset.id;
+    const id = Number(event.currentTarget.dataset.id);
+    if (this.token !== getToken()) return;
+    if (this.data.wide || (this.drafts && this.drafts.has(id))) {
+      if (id !== this.data.selectedId && this.rememberPanel()) this.openPanel(id);
+      return;
+    }
     wx.navigateTo({ url: '/pages/customer-detail/customer-detail?id=' + encodeURIComponent(id) + '&view=chat' });
+  },
+  rememberPanel() {
+    const id = this.data.selectedId;
+    if (!id) return true;
+    const panel = this.selectComponent('#conversation');
+    // 连续点击时，原生组件可能尚未切换到当前选中的客户。
+    if (!panel || !panel.data.session || panel.data.session.id !== id) return false;
+    const { saving, importing, levelSaving, draft, fromFile } = panel.data;
+    if (saving || importing || levelSaving) {
+      wx.showToast({ title: '正在处理，请稍后切换', icon: 'none' });
+      return false;
+    }
+    if (draft) this.drafts.set(id, { draft, fromFile });
+    else this.drafts.delete(id);
+    return true;
+  },
+  openPanel(id) {
+    if (!this.rows.some(row => row.id === id)) return;
+    const saved = this.drafts.get(id) || { draft: '', fromFile: false };
+    this.setData({ selectedId: id, panels: [{ id, ...saved }] });
+  },
+  closePanel() {
+    if (this.rememberPanel()) this.setData({ panels: [], selectedId: 0 });
+  },
+  panelUpdated(event) {
+    const { id, vip, message } = event.detail;
+    if (this.token !== getToken() || id !== this.data.selectedId) return;
+    const row = this.rows.find(r => r.id === id);
+    if (!row) return;
+    if (typeof vip === 'boolean') row.vip = vip;
+    if (message && message.customer_id === id && Number.isInteger(message.id) &&
+        typeof message.content === 'string' && (!message.occurred_at || typeof message.occurred_at === 'string')) {
+      this.drafts.delete(id);
+      Object.assign(row, summary([message], id));
+      this.rows.sort((a,b) => b.latest - a.latest || a.id - b.id);
+    }
+    this.filterCustomers();
   },
   onSearch(event) { this.setData({ keyword: event.detail.value }); this.filterCustomers(); },
   clearSearch() { this.setData({ keyword: '' }); this.filterCustomers(); },

@@ -25,7 +25,7 @@ function load(name) {
   let page;
   const base=path.join(__dirname,'../pages',name,name);
   vm.runInNewContext(fs.readFileSync(base+'.js','utf8'),{
-    Page:p=>{page=p;}, require:()=>({request,getToken:()=> 'mock'}),
+    Page:p=>{page=p;}, require:name=>name.endsWith('/customer-detail') ? require('../utils/customer-detail') : ({request,getToken:()=> 'mock'}),
     wx:{navigateTo:e=>{opened=e.url;}}
   });
   page.setData=patch=>Object.assign(page.data,patch);

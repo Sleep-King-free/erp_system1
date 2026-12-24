@@ -30,7 +30,7 @@ async function request(o) {
   return posts;
 }
 vm.runInNewContext(fs.readFileSync(base+'.js','utf8'), {
-  Page: p => { page=p; }, wx, require: () => ({request})
+  Page: p => { page=p; }, wx, require: name => name.endsWith('/customer-detail') ? require('../utils/customer-detail') : ({request})
 });
 page.setData = patch => Object.assign(page.data,patch);
 page.customerId='7';

@@ -44,3 +44,31 @@
 .sales { align-items:flex-end; }
 .sales .bubble { background:#d5f2de; border-radius:22rpx 4rpx 22rpx 22rpx; color:#143f32; }
 .note .bubble { color:#43574f; border-radius:16rpx; max-width:92%; }
+
+/* 分栏后 rpx 仍按整个窗口换算，固定字号和控件尺寸以适应窄侧栏。 */
+@media (min-width: 760px) {
+  .heading { padding:14px 20px; }
+  .name { font-size:19px; margin-bottom:12px; }
+  .level-row,.tabs .pane,.more-orders,.retry { font-size:15px; }
+  .level-switch { padding:3px; border-radius:9px; }
+  .level-switch .choice { width:72px; font-size:14px; line-height:36px; border-radius:7px; }
+  .tabs .pane { border-bottom-width:3px; }
+  .chat { padding:14px 18px 32px; }
+  .composer { padding:12px; border-radius:12px; }
+  .draft-input,.chat-search { padding:10px; font-size:15px; margin-top:12px; border-radius:6px; }
+  .draft-input { height:84px; }
+  .chat-search { height:42px; }
+  .import-row { gap:12px; font-size:13px; }
+  .import-button,.save-button { font-size:14px; }
+  .chat-bar,.level-note,.import-note,.import-error { font-size:13px; margin-top:10px; }
+  .chat-meta { margin:14px 0 6px; font-size:13px; }
+  .thread { margin-bottom:20px; }
+  .turn { margin-top:8px; }
+  .speaker { font-size:12px; margin-bottom:4px; }
+  .bubble { font-size:15px; padding:10px 12px; border-radius:2px 12px 12px; }
+  .sales .bubble { border-radius:12px 2px 12px 12px; }
+  .fields,.orders { padding:0 18px; font-size:15px; }
+  .field,.order,.order-state { padding:14px 0; }
+  .label { width:94px; }
+  .order-sales,.order-state { font-size:13px; }
+}

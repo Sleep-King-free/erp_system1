@@ -1,6 +1,7 @@
 // check-wxml.js —— 粗略校验 WXML 用到的变量是否都在 JS 的 data 里定义
 // 用法：node check-wxml.js（在 miniapp 目录下）
 const fs = require('fs');
+const path = require('path');
 
 // 从 JS 的 data 块里提取顶层字段名
 function dataKeys(jsPath) {
@@ -55,9 +56,10 @@ const RESERVED = new Set(['true', 'false', 'null', 'undefined', 'index', 'item',
 const pages = require('../app.json').pages.map(path => path.split('/').pop());
 let bad = 0;
 pages.forEach((p) => {
-  const jsPath = 'pages/' + p + '/' + p + '.js';
+  const base = path.join(__dirname, '../pages', p, p);
+  const jsPath = p === 'customer-detail' ? path.join(__dirname, '../utils/customer-detail.js') : base + '.js';
   const keys = dataKeys(jsPath);
-  const vars = wxmlVars('pages/' + p + '/' + p + '.wxml');
+  const vars = wxmlVars(base + '.wxml');
   const missing = [...vars].filter((v) => !keys.has(v) && !RESERVED.has(v));
   if (missing.length) {
     bad++;

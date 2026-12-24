@@ -1,4 +1,8 @@
 {
   "navigationBarTitleText": "客户",
-  "enablePullDownRefresh": true
+  "pageOrientation": "auto",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "conversation-panel": "../../components/conversation/conversation"
+  }
 }

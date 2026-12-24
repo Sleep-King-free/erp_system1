@@ -1,3 +1,5 @@
+<view class="{{wide ? 'split' : ''}}">
+<scroll-view scroll-y="{{wide}}" class="inbox" hidden="{{!wide && selectedId > 0}}">
 <view class="toolbar">
   <view class="search">
     <icon type="search" size="17" color="#74847e"/>
@@ -15,7 +17,7 @@
   <view>{{error}}</view><button class="retry" bindtap="loadCustomers">重新加载</button>
 </view>
 <block wx:else>
-  <view class="row" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="goCustomer" hover-class="pressed">
+  <view class="row {{selectedId === item.id ? 'current' : ''}}" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="goCustomer" hover-class="pressed">
     <view class="avatar tone{{item.tone}}">{{item.initial}}</view>
     <view class="info">
       <view class="line">
@@ -34,3 +36,15 @@
   <view class="foot" wx:if="{{failed}}">部分预览不可用，请下拉刷新</view>
 </block>
 <view class="safe-bottom"/>
+</scroll-view>
+<view wx:if="{{wide && !selectedId}}" class="placeholder">
+  <view class="prompt-title">客户会话</view>
+  <view>从左侧选择客户，查看聊天记录、资料与订单</view>
+</view>
+<scroll-view wx:for="{{panels}}" wx:key="id" scroll-y class="right-pane">
+  <view class="panel-bar">
+    <view class="back" bindtap="closePanel">{{wide ? '关闭详情' : '‹ 返回客户列表'}}</view>
+  </view>
+  <conversation-panel id="conversation" session="{{item}}" bind:updated="panelUpdated"/>
+</scroll-view>
+</view>

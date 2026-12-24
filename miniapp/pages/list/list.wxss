@@ -1,3 +1,6 @@
+.demo-entry { display:flex; align-items:center; gap:12px; margin:12px; padding:14px; border-radius:12px; background:#e0f0e9; font-size:13px; color:#406658; }
+.demo-title,.demo-link { color:#12634d; font-weight:600; flex-shrink:0; }
+.demo-link { margin-left:auto; }
 /* 筛选条 */
 .filter {
   display: flex;

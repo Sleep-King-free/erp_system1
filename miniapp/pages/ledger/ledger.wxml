@@ -1,0 +1,48 @@
+<view class="ledger">
+  <view class="summary">
+    <view class="caption">虚拟数据 · 不计入正式单据</view>
+    <view class="total">¥ {{total}}</view>
+    <view>{{orderCount}} 笔订单合计　·　{{pending}} 笔待发完</view>
+  </view>
+  <view class="tabs">
+    <view wx:for="{{tabs}}" wx:key="*this" class="tab {{tab === index ? 'chosen' : ''}}" data-tab="{{index}}" bindtap="changeTab">{{item}}</view>
+  </view>
+  <view class="search">
+    <icon type="search" size="16" color="#648476"/>
+    <input class="query" value="{{keyword}}" bindinput="search" placeholder="{{tab === 0 ? '搜索品名、规格或供应商' : tab === 1 ? '搜索订单号、品名或待发货' : '搜索流水号、订单号或物料'}}"/>
+    <text wx:if="{{keyword}}" class="link" bindtap="clear">清空</text>
+  </view>
+  <view wx:if="{{!rows.length}}" class="empty">没有匹配的记录</view>
+  <view class="cards">
+    <view wx:for="{{rows}}" wx:key="code" class="entry">
+      <block wx:if="{{tab === 0}}">
+        <view class="between"><text class="title">{{item.product_name}}</text><text class="amount">结存 {{item.balance}} {{item.unit}}</text></view>
+        <view class="meta">{{item.code}} · {{item.spec}}</view>
+        <view class="meta">{{item.supplier}}</view>
+        <view class="link" data-code="{{item.code}}" bindtap="movements">查看出入库 ›</view>
+      </block>
+      <block wx:elif="{{tab === 1}}">
+        <view data-code="{{item.code}}" bindtap="toggle">
+          <view class="between"><text class="title">{{item.code}}</text><text class="amount">¥ {{item.amount}}</text></view>
+          <view class="meta">{{item.order_date}} · 客户 #{{item.customer_id}} · 业务员 #{{item.sales_id}}</view>
+          <view class="between"><text class="{{item.pending ? 'pending' : 'meta'}}">{{item.pending ? '待发货' : '已发完'}}</text>
+            <text class="link">{{expanded === item.code ? '收起明细' : '查看明细'}} · {{item.lines.length}} 行</text>
+          </view>
+        </view>
+        <block wx:if="{{expanded === item.code}}">
+          <view class="line" wx:for="{{item.lines}}" wx:for-item="line" wx:key="line_no">
+            <view class="between"><text>{{line.product_name}}</text><text>¥ {{line.amount}}</text></view>
+            <view class="meta">{{line.spec}} · {{line.quantity}} {{line.unit}} × ¥ {{line.price}}</view>
+            <view class="meta">{{line.supplier}}</view>
+            <view class="pending" wx:if="{{line.remaining}}">待发 {{line.remaining}} {{line.unit}}</view>
+          </view>
+          <view class="link" data-code="{{item.code}}" bindtap="movements">查看发货流水 ›</view>
+        </block>
+      </block>
+      <block wx:else>
+        <view class="between"><text class="title">{{item.product_name}}</text><text class="{{item.delta > 0 ? 'amount' : 'out'}}">{{item.delta > 0 ? '入库 +' : '出库 '}}{{item.delta}} {{item.unit}}</text></view>
+        <view class="meta">{{item.day}} · {{item.code}} · {{item.material}}{{item.order_no ? ' · ' + item.order_no : ''}}</view>
+      </block>
+    </view>
+  </view>
+</view>

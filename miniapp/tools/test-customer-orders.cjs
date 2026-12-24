@@ -7,7 +7,7 @@ let page, mode = 'ok', stopRefresh = false;
 const calls = [];
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../pages/customer-detail/customer-detail.js'), 'utf8'), {
   Page: (value) => { page = value; },
-  require: () => ({ request: async (options) => {
+  require: name => name.endsWith('/customer-detail') ? require('../utils/customer-detail') : ({ request: async (options) => {
     calls.push(options);
     if (!options.url.endsWith('/orders')) return { id: 7, name: '模拟客户' };
     if (mode === 'fail') throw new Error('订单查询失败');

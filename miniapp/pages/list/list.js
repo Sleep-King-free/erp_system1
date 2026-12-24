@@ -90,6 +90,10 @@ Page({
     this.refresh();
   },
 
+  openLedger() {
+    wx.navigateTo({ url: '/pages/ledger/ledger' });
+  },
+
   goDetail(e) {
     const id = e.currentTarget.dataset.id;
     wx.navigateTo({ url: '/pages/detail/detail?id=' + id });

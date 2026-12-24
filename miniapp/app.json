@@ -5,7 +5,8 @@
     "pages/upload/upload",
     "pages/detail/detail",
     "pages/customers/customers",
-    "pages/customer-detail/customer-detail"
+    "pages/customer-detail/customer-detail",
+    "pages/ledger/ledger"
   ],
   "window": {
     "backgroundTextStyle": "light",
