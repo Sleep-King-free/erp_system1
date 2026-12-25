@@ -147,8 +147,8 @@ onUnmounted(()=>controller.abort())
           <strong>{{row.text||'空关键词'}}</strong>
           <small>{{tagMode?'':'添加标签 · '}}{{row.detail}}{{tagMode?' · '+row.count+' 条规则':''}}</small>
         </div>
-        <button class="link end" @click="edit(row.id)">编辑</button>
-        <button class="remove" :disabled="row.count>0" :title="row.count?'请先调整关联规则':''" @click="edit(row.id,true)">删除</button>
+        <button class="link end" :aria-label="'编辑'+noun+' '+row.text" @click="edit(row.id)">编辑</button>
+        <button class="remove" :aria-label="'删除'+noun+' '+row.text" :disabled="row.count>0" :title="row.count?'请先调整关联规则':''" @click="edit(row.id,true)">删除</button>
       </div>
     </template>
   </el-drawer>
@@ -161,7 +161,12 @@ onUnmounted(()=>controller.abort())
 .success{color:#116954}
 .info{min-width:0}
 small{display:block}
-.record button{flex-shrink:0}
+.record{gap:12px;flex-wrap:wrap;padding:12px}
+.record .info{flex:1 1 100px}
+.record button{flex-shrink:0;min-width:52px;min-height:44px;border-radius:8px}
+.record .link{background:#e0eee9}
+.record button:focus-visible{outline:2px solid #116954;outline-offset:2px}
+.record .remove:not(:disabled):hover{background:#ffebe7}
 .remove{color:#ad3425}
 .remove:disabled{color:#798784;cursor:not-allowed}
 .editor{width:100%}
