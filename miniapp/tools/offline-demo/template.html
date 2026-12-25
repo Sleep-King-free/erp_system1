@@ -32,14 +32,30 @@ dialog::backdrop{background:#082e28e0}
 dialog button{float:right}
 dialog h2{margin:4px 0 16px}
 dialog p{font-size:16px;margin:4px 0 16px}
-#photo{text-align:center;width:96%;background:transparent;padding:0;max-height:96dvh}
-#photo img{height:92dvh;max-width:100%;cursor:zoom-out}
-#photo button{background:white;position:fixed;top:12px;right:12px}
+#photo{width:96%;background:#103c34;padding:0;max-height:96dvh;color:white}
+#photo .tools{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px}
+#photo button{background:#205447;padding:7px 12px}
+#photo button:hover,#photo button:focus-visible{background:#31725f}
+#photo button[aria-pressed=true]{background:white;color:#103c34}
+#viewport{height:calc(92dvh - 60px);overflow:auto;overscroll-behavior:contain}
+#photo img{display:block;margin:auto;max-width:none;height:auto;border-radius:0;cursor:zoom-in}
+#photo img[data-scale="1"]{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+#photo img:not([data-scale="1"]){cursor:zoom-out}
 @media(min-width:801px) and (max-height:760px){
  section{padding:18px 24px}
  h1{margin:8px 0 12px}
  p{margin-bottom:12px}
  aside{margin-top:10px}
+}
+@media(min-width:801px) and (max-height:640px){
+ header{padding:5px 4vw}
+ main{padding:6px 0;gap:6px}
+ section{padding:12px 16px}
+ article.wide{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+ h1{font-size:25px}
+ aside{font-size:14px;line-height:1.45;padding:8px}
+ .flag{padding:3px 7px}
+ footer{position:sticky;bottom:0;background:#f6f7f3}
 }
 @media(max-width:800px){
  main{grid-template-columns:minmax(0,1fr)}
@@ -51,7 +67,6 @@ dialog p{font-size:16px;margin:4px 0 16px}
  footer small{display:none}
  footer button,.actions button{font-size:14px;padding:8px 7px}
  .actions{gap:4px}
- #photo img{max-height:91dvh}
 }
 </style>
 <header><strong>智企盈辉</strong><span>离线演示　·　验收截图与虚构数据</span></header>
@@ -60,7 +75,13 @@ dialog p{font-size:16px;margin:4px 0 16px}
 <button id="zoom" aria-label="放大当前截图"><img alt=""></button></article>
 <footer><div class="actions"><button id="notes" aria-pressed="false">显示讲稿</button><button id="faq">答辩问答</button><small>← → 翻页 · 点击截图放大</small></div><div><button id="prev">上一页</button> <button id="next">下一页</button></div></footer></main>
 <dialog id="answers"><button>关闭</button><h2>答辩问答</h2>__QA__</dialog>
-<dialog id="photo"><button>关闭</button><img alt=""></dialog>
+<dialog id="photo" aria-label="查看验收截图">
+ <div class="tools">
+  <button id="fit">适应窗口</button><button id="double">2 倍</button><button id="triple">3 倍</button>
+  <button id="closePhoto">关闭</button>
+ </div>
+ <div id="viewport" tabindex="0" aria-label="放大后可滚动查看"><img alt=""></div>
+</dialog>
 <script>
 const steps=__STEPS__;
 const $=selector=>document.querySelector(selector);
@@ -83,8 +104,35 @@ steps.forEach(([label],i)=>{const b=document.createElement('button'); b.textCont
 $('#next').onclick=()=>render((index+1)%steps.length);$('#prev').onclick=()=>render(index-1);
 $('#notes').onclick=()=>{const box=$('aside');box.hidden=!box.hidden;$('#notes').textContent=box.hidden?'显示讲稿':'隐藏讲稿';$('#notes').setAttribute('aria-pressed',String(!box.hidden))};
 $('#faq').onclick=()=>$('#answers').showModal();
-$('#zoom').onclick=()=>{$('#photo img').src=steps[index][5];$('#photo img').alt=steps[index][0];$('#photo').showModal()};
-for(const dialog of document.querySelectorAll('dialog'))dialog.onclick=e=>{if(e.target.tagName!=='P'&&e.target.tagName!=='STRONG')dialog.close()};
+const photo=$('#photo'), image=$('#photo img'), viewport=$('#viewport');
+const scales=[$('#fit'),$('#double'),$('#triple')];
+function magnify(scale,x=.5,y=.5){
+ image.style.width='';
+ image.setAttribute('data-scale','1');
+ const fitWidth=image.naturalHeight
+   ? Math.min(viewport.clientWidth,viewport.clientHeight*image.naturalWidth/image.naturalHeight)
+   : image.offsetWidth;
+ if(fitWidth) image.style.width=fitWidth+'px';
+ if(scale>1 && fitWidth){
+  image.setAttribute('data-scale',String(scale));
+  image.style.width=fitWidth*scale+'px';
+ }
+ scales.forEach((button,i)=>button.setAttribute('aria-pressed',String(i+1===scale)));
+ viewport.scrollLeft=scale===1?0:image.offsetWidth*x-viewport.clientWidth/2;
+ viewport.scrollTop=scale===1?0:image.offsetHeight*y-viewport.clientHeight/2;
+}
+scales.forEach((button,i)=>button.onclick=()=>magnify(i+1));
+image.onload=()=>{if(photo.open && image.dataset.scale==='1')magnify(1)};
+image.onclick=e=>magnify(image.dataset.scale==='1'?3:1,e.offsetX/image.offsetWidth,e.offsetY/image.offsetHeight);
+$('#zoom').onclick=()=>{
+ image.src=steps[index][5];
+ image.alt=steps[index][0];
+ photo.showModal();
+ magnify(1);
+};
+$('#closePhoto').onclick=()=>photo.close();
+photo.onclick=e=>{if(e.target===photo)photo.close()};
+$('#answers').onclick=e=>{if(e.target===$('#answers') || e.target.tagName==='BUTTON')$('#answers').close()};
 document.onkeydown=e=>{
  if($('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey)return;
  const shortcuts={ArrowRight:index+1,PageDown:index+1,ArrowLeft:index-1,PageUp:index-1,Home:0,End:steps.length-1};

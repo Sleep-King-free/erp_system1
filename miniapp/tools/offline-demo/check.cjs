@@ -11,10 +11,13 @@ const nodes = new Map();
 function get(key) {
   if (key === 'dialog[open]') return [...nodes.values()].find(node => node.open);
   if (!nodes.has(key)) nodes.set(key, {
-    children: [], hidden: true, clientWidth: 390, offsetWidth: 80, offsetLeft: 0,
+    children: [], hidden: true, clientWidth: 390, clientHeight: 550, offsetLeft: 0,
+    style: {}, dataset: {},
+    get offsetWidth() { return parseFloat(this.style.width) || 300; },
+    get offsetHeight() { return this.offsetWidth*1.5; },
     classList: { toggle() {} },
     appendChild(node) { node.offsetLeft = this.children.length * 90; this.children.push(node); },
-    setAttribute(k,v) { this[k] = v; },
+    setAttribute(k,v) { this[k] = v; if(k==='data-scale') this.dataset.scale=v; },
     showModal() { this.open = true; },
     close() { this.open = false; },
   });
@@ -41,7 +44,20 @@ for (let i=0; i<assets.length; i++) {
   assert.equal(get('#photo img').src,get('#zoom img').src);
   key('ArrowRight');
   assert.equal(index(),i);
-  get('#photo').onclick({target:{tagName:'IMG'}});
+  const photo = get('#photo img');
+  assert.equal(photo.dataset.scale,'1');
+  get('#double').onclick();
+  assert.equal(photo.offsetWidth,600);
+  get('#triple').onclick();
+  assert.equal(photo.offsetWidth,900);
+  get('#fit').onclick();
+  photo.onclick({offsetX:225,offsetY:300});
+  assert.equal(get('#viewport').scrollLeft,480);
+  assert.equal(get('#viewport').scrollTop,625);
+  assert.equal(get('#triple')['aria-pressed'],'true');
+  assert.equal(get('#photo').open,true);
+  get('#closePhoto').onclick();
+  assert.equal(get('#photo').open,false);
   get('#next').onclick();
 }
 assert.equal(index(),0);
