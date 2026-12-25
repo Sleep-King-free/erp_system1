@@ -74,6 +74,33 @@ async function run() {
   page = await open(1);
   assert.equal(page.data.followDraft.content,'待补充');
   assert.equal(page.data.followRows.length,2);
+  const turn = step => page.turnFollow(event({step}));
+  const search = value => page.searchFollow(event({},value));
+  const countBefore = calls;
+  for (let i = 0; i < 21; i++) {
+    edit('content', 'CRM' + i + '跟'.repeat(990));
+    page.saveFollow();
+    assert.ok(page.data.followRows.length <= 10);
+  }
+  assert.equal(page.data.followCount,23);
+  edit('content','本页的草稿');
+  turn('1');
+  turn(1);
+  turn(1);
+  assert.equal(page.data.followPage,3);
+  assert.deepEqual(page.data.followRows.map(r=>r.id),[3,2,1]);
+  search(' crm ');
+  assert.equal(page.data.followPage,1);
+  assert.equal(page.data.followMatches,21);
+  search('2099-02-28');
+  assert.deepEqual(page.data.followRows.map(r=>r.id),[1]);
+  search('不存在');
+  assert.equal(page.data.followMatches,0);
+  assert.equal(page.data.followDraft.content,'本页的草稿');
+  page.saveFollow();
+  assert.equal(page.data.followQuery,'');
+  assert.equal(page.data.followRows[0].id,24);
+  assert.equal(calls,countBefore);
   failure = 403;
   await open(1);
   failure = 0;

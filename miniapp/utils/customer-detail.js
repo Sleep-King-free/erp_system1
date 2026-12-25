@@ -17,6 +17,7 @@ module.exports = function createDetail(request, wx) {
   return {
     data: {
       followOpen: false, followDraft: null, followRows: [], followError: '', followToday: '',
+      followQuery: '', followCount: 0, followMatches: 0, followPage: 1, followPages: 1,
       compareVersions: [], comparison: null,
       reportOpen: false, analyzing: false, reportPending: false, report: null, versions: [], reportError: '', reportStale: false, review: null,
       importing: false, fromFile: false, importError: '',

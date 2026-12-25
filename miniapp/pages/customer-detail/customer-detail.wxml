@@ -81,8 +81,15 @@
       <button class="analysis-run" disabled="{{!followDraft.content}}" bindtap="saveFollow">暂存跟进记录</button>
     </view>
     <view class="analysis-card">
-      <view class="analysis-title">本次跟进 · {{followRows.length}} 条</view>
-      <view class="analysis-note" wx:if="{{!followRows.length}}">暂无暂存记录</view>
+      <view class="analysis-title">本次跟进 · {{followCount}} 条</view>
+      <input wx:if="{{followCount}}" class="chat-search" placeholder="搜索内容或日期，如 2026-12" value="{{followQuery}}" bindinput="searchFollow"/>
+      <view class="analysis-note" wx:if="{{!followCount}}">暂无暂存记录</view>
+      <view class="analysis-note" wx:elif="{{followQuery}}">匹配 {{followMatches}} 条记录</view>
+      <view class="follow-time" wx:if="{{followPages > 1}}">
+        <button size="mini" data-step="-1" disabled="{{followPage === 1}}" bindtap="turnFollow">上一页</button>
+        <text>{{followPage}} / {{followPages}}</text>
+        <button size="mini" data-step="1" disabled="{{followPage === followPages}}" bindtap="turnFollow">下一页</button>
+      </view>
       <view wx:for="{{followRows}}" wx:key="id" class="analysis-row">
         <view class="analysis-note">{{item.created}}{{item.version ? ' · 参考第 ' + item.version + ' 版报告' : ''}}</view>
         <text selectable>{{item.content}}</text>
