@@ -17,8 +17,20 @@ export function dictionary(tags:Tag[],rules:Rule[]):Dictionary {
 }
 
 export function preview({tags,rules}:Dictionary,sample:string){
-  const hits=new Set(rules.filter(r=>r.keyword && sample.includes(r.keyword)).map(r=>r.tag_id))
-  return tags.filter(t=>hits.has(t.id))
+  const matches=new Map<number,Rule[]>()
+  for(const rule of rules){
+    if(!rule.keyword || !sample.includes(rule.keyword)) continue
+    const group=matches.get(rule.tag_id)
+    if(group) group.push(rule)
+    else matches.set(rule.tag_id,[rule])
+  }
+  const hits=tags.flatMap(tag=>{
+    const reasons=matches.get(tag.id)
+    if(!reasons) return []
+    matches.delete(tag.id)
+    return [{...tag,reasons}]
+  })
+  return {hits,missing:Array.from(matches.values()).flat()}
 }
 
 // 比对用户开始编辑时的记录，避免在提交前已知的冲突。

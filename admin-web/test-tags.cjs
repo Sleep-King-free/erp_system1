@@ -63,9 +63,20 @@ async function run(){
   assert.deepEqual(requests.pop(),{method:'DELETE',url:'/tags/2'})
   page.switchTo('rule')
   page.sample.value='crm'
-  assert.equal(page.hits.value.length,0)
-  page.sample.value='扩产 CRM'
-  assert.deepEqual(page.hits.value.map(t=>t.id),[1])
+  assert.deepEqual(page.result.value,{hits:[],missing:[]})
+  page.sample.value='扩产 CRM 扩产'
+  assert.deepEqual(page.result.value,{hits:[{...tags[0],reasons:rules}],missing:[]})
+  const shared={id:3,keyword:'扩产',tag_id:2}
+  const orphan={id:4,keyword:'扩',tag_id:99}
+  const empty={id:5,keyword:'',tag_id:1}
+  const data=logic.dictionary(tags,[shared,...rules,orphan,empty])
+  assert.deepEqual(logic.preview(data,'扩产'),{
+    hits:[{...tags[0],reasons:[rules[0]]},{...tags[1],reasons:[shared]}],missing:[orphan]
+  })
+  assert.deepEqual(logic.preview(data,'扩'),{hits:[],missing:[orphan]})
+  page.sample.value=''
+  assert.deepEqual(page.result.value,{hits:[],missing:[]})
+  assert.equal(requests.length,0)
   page.edit()
   Object.assign(page.draft.value,{target:1,text:'扩产'})
   await page.save()

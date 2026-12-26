@@ -13,7 +13,7 @@ const controller=new AbortController()
 const tagMode=computed(()=>kind.value==='tag')
 const noun=computed(()=>tagMode.value?'标签':'规则')
 const names=computed(()=>new Map(state.value.tags.map(t=>[t.id,t.name])))
-const hits=computed(()=>preview(state.value,sample.value))
+const result=computed(()=>preview(state.value,sample.value))
 const rows=computed(()=>{
   const {tags,rules}=state.value
   const counts=new Map<number,number>()
@@ -138,7 +138,20 @@ onUnmounted(()=>controller.abort())
         <strong>试一试自动打标</strong>
         <p>输入模拟对话，按原文包含关键词匹配，区分大小写。仅在本页试算。</p>
         <el-input v-model="sample" clearable maxlength="500" placeholder="例：下季度准备扩产" aria-label="模拟对话"/>
-        <p v-if="sample" aria-live="polite">{{hits.length?'命中标签 · '+hits.map(t=>t.name).join('、'):'未命中标签'}}</p>
+        <div aria-live="polite">
+          <template v-if="sample">
+            <p>{{result.hits.length?'命中 '+result.hits.length+' 个标签':'未命中有效标签'}}</p>
+            <ul v-if="result.hits.length">
+              <li v-for="hit in result.hits" :key="hit.id">
+                <strong>{{hit.name}}</strong>
+                <span v-for="rule in hit.reasons" :key="rule.id">#{{rule.id}}「{{rule.keyword}}」</span>
+              </li>
+            </ul>
+            <p v-for="rule in result.missing" :key="rule.id" class="err">
+              规则 #{{rule.id}}「{{rule.keyword}}」匹配，但关联标签 #{{rule.tag_id}} 不存在。
+            </p>
+          </template>
+        </div>
       </div>
       <p v-if="!tagMode && !state.tags.length" class="note">请先新增标签，再设置关键词规则。</p>
       <el-empty v-if="!rows.length" :description="query?'没有匹配的结果':'暂无'+noun"/>
@@ -174,4 +187,9 @@ small{display:block}
 .editor .el-button{margin:0}
 .preview{padding:14px;border:1px solid #cee4db;border-radius:10px}
 .preview p{font-size:13px;color:#47685d;margin:6px 0}
+.preview ul{list-style:none;margin:0;padding:0}
+.preview li{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:6px}
+.preview span{font-size:13px;color:#116954}
+.preview li,.preview p{overflow-wrap:anywhere}
+.preview p.err{color:#ad3425}
 </style>
