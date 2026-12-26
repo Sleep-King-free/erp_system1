@@ -20,6 +20,7 @@ const owners=computed(()=>{
   return [...groups.values()].sort((a,b)=>a.id-b.id)
 })
 const ownerQuery=ref(''), ownerPage=ref(1)
+const emptyOwner=computed(()=>owner.value!=null && !owners.value.some(o=>o.id===owner.value))
 const matchingOwners=computed(()=>{
   const keyword=ownerQuery.value.trim().replace(/^#\s*/, '')
   return owners.value.filter(group=>String(group.id).includes(keyword))
@@ -44,21 +45,24 @@ const results=computed(()=> rows.value.filter(c=>
   (owner.value==null || c.owner_id===owner.value) && (!vip.value || c.importance_level==='VIP') &&
   [c.name,c.contact,c.phone].some(s=>s?.toLowerCase().includes(q.value.trim().toLowerCase()))))
 watch([owner,vip,q],()=>page.value=1)
+watch(()=>results.value.length,count=>{
+  page.value=Math.min(page.value,Math.max(1,Math.ceil(count/10)))
+})
 function reset(){q.value='';vip.value=false;owner.value=undefined}
 async function load(){
-  busy.value=true;error.value='';page.value=1;current.value=undefined
+  if(busy.value) return
+  busy.value=true;error.value='';current.value=undefined
   try{
     const {data}=await api.get<Customer[]>('/customers')
     if(!Array.isArray(data)) throw Error('客户数据格式异常')
     rows.value=data
-    if(!owners.value.some(o=>o.id===owner.value)) owner.value=undefined
   }catch(e){error.value=message(e)}
   finally{busy.value=false}
 }
 const editor=ref<{customer?:Customer}>()
 async function saved(text:string){
+  if(!editor.value?.customer) showCustomers()
   editor.value=undefined
-  showCustomers()
   ElMessage.success(text)
   await load()
 }
@@ -106,6 +110,7 @@ onMounted(load)
 <div class="filters">
   <el-input v-model="q" clearable :prefix-icon="Search" placeholder="搜索客户名称、联系人或电话" aria-label="搜索客户" />
   <el-select v-model="owner" placeholder="全部业务员" clearable aria-label="业务员筛选">
+    <el-option v-if="emptyOwner" :label="'业务员 #'+owner+'（0 位客户）'" :value="owner!" disabled/>
     <el-option v-for="o in owners" :key="o.id" :label="'业务员 #'+o.id+'（'+o.count+' 位客户）'" :value="o.id"/>
   </el-select>
   <el-button @click="reset">重置</el-button>
@@ -119,7 +124,7 @@ onMounted(load)
   <td style="white-space:nowrap"><button class="link" style="margin-right:14px" @click="editor={customer:c}">编辑</button><button class="link" @click="current=c">详情 <ArrowRight class="icon"/></button></td>
 </tr></tbody></table>
 </div>
-<el-empty v-if="!results.length" :description="rows.length?'没有匹配的客户':'暂无客户'"/>
+<el-empty v-if="!results.length" :description="emptyOwner?'该业务员名下已无客户':rows.length?'没有匹配的客户':'暂无客户'"/>
 <footer class="bar">共 {{results.length}} 位客户<el-pagination class="end" v-model:current-page="page" :page-size="10" :total="results.length" layout="prev, pager, next" hide-on-single-page /></footer>
 </section>
 <p class="note">按客户归属编号汇总，仅显示已有客户的业务员。</p>
