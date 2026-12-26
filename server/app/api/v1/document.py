@@ -1,5 +1,6 @@
 """单据接口：识别 → 入账 → 查询。"""
 from decimal import Decimal, ROUND_HALF_UP
+from hashlib import sha256
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -24,7 +25,7 @@ from app.services.ocr_service import OcrError, recognize_document
 
 router = APIRouter(prefix="/api/v1", tags=["document"])
 
-# 管理台查询单独校验管理员。旧版小程序接口的鉴权仍需团队统一接入。
+# 管理台读写单独校验管理员。旧版小程序接口的鉴权仍需团队统一接入。
 
 
 # ---------- 工具函数 ----------
@@ -185,11 +186,16 @@ def update_document(document_id: int, payload: DocumentUpdate, db: Session = Dep
     document = db.get(Document, document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="单据不存在")
+    _save_header(document, payload, db)
+    return get_document(document_id, db)
+
+
+def _save_header(document: Document, payload: DocumentUpdate, db: Session) -> None:
     values = payload.model_dump()
     values["document_no"] = _clean_text(payload.document_no)
     values["remark"] = _clean_text(payload.remark)
     if values["document_no"] and db.scalar(select(Document.id).where(
-        Document.document_no == values["document_no"], Document.id != document_id
+        Document.document_no == values["document_no"], Document.id != document.id
     )):
         raise HTTPException(status_code=409, detail="单据编号已存在，请换一个编号")
     for field, value in values.items():
@@ -200,11 +206,6 @@ def update_document(document_id: int, payload: DocumentUpdate, db: Session = Dep
         db.rollback()
         raise HTTPException(status_code=409, detail="保存冲突，请刷新单据后重试") from exc
     db.refresh(document)
-    detail = DocumentDetailOut.model_validate(document)
-    detail.items = db.scalars(select(DocumentItem).where(
-        DocumentItem.document_id == document_id
-    ).order_by(DocumentItem.line_no, DocumentItem.id)).all()
-    return detail
 
 
 # ---------- 查询 ----------
@@ -320,7 +321,7 @@ def get_document(document_id: int, db: Session = Depends(get_db)):
     return detail
 
 
-# 管理后台只读台账。核对结果供人工查看，不写回原单或改变确认状态。
+# 管理后台台账。核对结果不自动写回原单。
 @router.get(
     "/admin/documents", response_model=DocumentPageOut,
     response_model_exclude={"items": {"__all__": {"source_image"}}},
@@ -348,6 +349,7 @@ def admin_documents(
 
 
 class DocumentReview(DocumentDetailOut):
+    revision: str
     line_notes: dict[int, str]
     item_total: Decimal | None
     difference: Decimal | None
@@ -379,6 +381,30 @@ def admin_document_detail(document_id: int, db: Session = Depends(get_db)):
             if expected != line.amount:
                 notes[line.id] = f"数量 × 单价为 {expected}，请核对折扣或录入值"
     return DocumentReview(
-        **detail.model_dump(), line_notes=notes, item_total=total if complete else None,
+        **detail.model_dump(), revision=_revision(detail), line_notes=notes, item_total=total if complete else None,
         difference=detail.total_amount - total if complete and detail.total_amount is not None else None,
     )
+
+
+def _revision(document: Document | DocumentDetailOut) -> str:
+    header = DocumentOut.model_validate(document, from_attributes=True)
+    fields = set(DocumentUpdate.model_fields) | {"id"}
+    return sha256(header.model_dump_json(include=fields).encode()).hexdigest()
+
+
+@router.put(
+    "/admin/documents/{document_id}", response_model=DocumentReview,
+    response_model_exclude={"source_image"}, dependencies=[Depends(get_current_admin)],
+)
+def admin_update_document(
+    document_id: int, revision: str, payload: DocumentUpdate, db: Session = Depends(get_db),
+):
+    """锁定主表并核对打开编辑器时的版本，沿用小程序的主表校验与保存逻辑。"""
+    document = db.scalar(select(Document).where(Document.id == document_id)
+                         .with_for_update().execution_options(populate_existing=True))
+    if document is None:
+        raise HTTPException(status_code=404, detail="单据不存在")
+    if revision != _revision(document):
+        raise HTTPException(status_code=412, detail="单据已变化，请重新核对")
+    _save_header(document, payload, db)
+    return admin_document_detail(document_id, db)

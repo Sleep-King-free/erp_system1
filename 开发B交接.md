@@ -14,7 +14,9 @@
 | [后台客户档案](admin-web/src/Customers.vue) | 客户增删改查、删除保护、业务员检索、名下客户和 VIP 统计 | 按客户归属编号汇总，无法展示尚无客户的业务员 |
 | [待审核报告](admin-web/src/AuditTasks.vue) | 管理员查看、搜索、排序和分页 | 当前清单只读。任务响应缺少报告正文和依据，页面没有通过或驳回按钮 |
 | [标签字典](admin-web/src/TagDictionary.vue) | 标签及关键词规则维护、命中试算、重复检查和关联保护 | 试算不写库。阈值尚不能配置。删除仅用模拟请求验证 |
-| [订单](server/app/api/v1/order.py)、[单据](server/app/api/v1/document.py)和[识别服务](server/app/services/ocr_service.py) | 客户订单分页、单据识别与人工修正、后台只读台账 | 识别回归使用虚构模型响应。[虚拟台账](server/tools/sheet_demo/README.md)含物料、供应商、订单及库存流水，编号不用于业务库 |
+| [订单](server/app/api/v1/order.py)、[单据](server/app/api/v1/document.py)和[识别服务](server/app/services/ocr_service.py) | 客户订单分页、单据识别与人工修正、后台核对及主表编辑 | 识别回归使用虚构模型响应。[虚拟台账](server/tools/sheet_demo/README.md)含物料、供应商、订单及库存流水，编号不用于业务库 |
+
+2026-12-26 补记：[管理台编辑单据](admin-web/src/DocumentReview.vue)使用管理员专用的 `PUT /api/v1/admin/documents/{id}`，查询参数 `revision` 取自详情。单号冲突返回 409，主表已变化返回 412，需重读后再编辑。修改合计不重写明细。旧版小程序单据接口仍需团队统一接入鉴权，部署前应复核。
 
 ## 2. 下一次联调顺序
 

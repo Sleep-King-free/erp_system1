@@ -1,4 +1,4 @@
-"""管理台仅用内存 SQLite，校验权限、查询、金额核对和只读行为。"""
+"""管理台仅用内存 SQLite，校验权限、查询、金额核对和主表修改。"""
 import unittest
 from decimal import Decimal
 from types import SimpleNamespace
@@ -76,10 +76,38 @@ class AdminDocumentsTest(unittest.TestCase):
         self.assertEqual(data["item_total"], "18.00")
         self.assertEqual(data["difference"], "-1.00")
         self.assertIn("20.00", data["line_notes"]["1"])
-        self.assertEqual(self.client.put(URL + "/1", json={}).status_code, 405)
+        self.assertEqual(self.client.put(URL + "/1", json={}).status_code, 422)
         self.assertEqual(self.db.get(Document, 1).total_amount, Decimal("17.00"))
         self.assertEqual(self.db.get(DocumentItem, 1).amount, Decimal("18.00"))
         self.assertEqual(self.client.get(URL + "/999").status_code, 404)
+
+    def test_admin_edit(self):
+        path = URL + "/1"
+        before = self.client.get(path).json()
+        params = {"revision": before["revision"]}
+        payload = dict(document_no="SO-001", partner_name="模拟单位", document_type="销售单",
+                       document_date="2024-02-29", status="PENDING", total_amount="18.00", remark=None)
+        def save(**changes):
+            return self.client.put(path, params=params, json={**payload, **changes})
+        self.user.role = "SALES"
+        self.assertEqual(save().status_code, 403)
+        override = self.app.dependency_overrides.pop(get_current_user)
+        self.assertEqual(save().status_code, 401)
+        self.app.dependency_overrides[get_current_user] = override
+        self.user.role = "ADMIN"
+        self.assertEqual(self.client.put(path, json=payload).status_code, 422)
+        self.assertEqual(save(items=[]).status_code, 422)
+        self.assertEqual(save(document_no="SO-002").status_code, 409)
+        self.assertEqual(self.client.get(path).json(), before)
+        result = save()
+        self.assertEqual(result.status_code, 200, result.text)
+        after = result.json()
+        self.assertNotIn("source_image", after)
+        self.assertEqual(after["items"], before["items"])
+        self.assertEqual(after["difference"], "0.00")
+        self.assertNotEqual(after["revision"], before["revision"])
+        self.assertEqual(save(total_amount="99").status_code, 412)
+        self.assertEqual(self.client.get(path).json(), after)
 
     def test_zero_missing_values_and_rounding(self):
         for i in [2,5]:

@@ -7,7 +7,7 @@ import {money,statusName,type DocumentRow} from './documents'
 
 const types=['采购单','销售单','采购清单','询价函','发票','送货单','快递面单','其他']
 const keyword=ref(''),kind=ref(''),status=ref('')
-const rows=ref<DocumentRow[]>([]),selected=ref<number>()
+const rows=ref<DocumentRow[]>([]),selected=ref<{id:number;edit:boolean}>()
 const busy=ref(false),error=ref(''),page=ref(1),total=ref(0)
 const pageSize=10
 let request:AbortController|undefined
@@ -82,12 +82,15 @@ onUnmounted(()=>{clearTimeout(timer);request?.abort()})
         <table>
           <thead><tr><th>单号 / 类型</th><th>往来单位</th><th>单据日期</th><th class="num">合计（元）</th><th>状态</th><th>操作</th></tr></thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.id" @click="selected=row.id">
+            <tr v-for="row in rows" :key="row.id" @click="selected={id:row.id,edit:false}">
               <td><strong>{{row.document_no || '无单号 · #'+row.id}}</strong><small>{{row.document_type}}</small></td>
               <td>{{row.partner_name||'未填写'}}</td><td>{{row.document_date||'未填写'}}</td>
               <td class="num">{{money(row.total_amount)}}</td>
               <td><span class="badge" :class="{vip:row.status==='PENDING'}">{{statusName(row.status)}}</span></td>
-              <td><button class="link" :aria-label="'核对单据 '+(row.document_no || row.id)">核对 <ArrowRight class="icon"/></button></td>
+              <td>
+                <button class="link edit" :aria-label="'编辑单据 '+(row.document_no || row.id)" @click.stop="selected={id:row.id,edit:true}">编辑</button>
+                <button class="link" :aria-label="'核对单据 '+(row.document_no || row.id)">核对 <ArrowRight class="icon"/></button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -98,8 +101,9 @@ onUnmounted(()=>{clearTimeout(timer);request?.abort()})
       </footer>
     </template>
   </section>
-  <p class="note">按录入顺序从新到旧排列。核对仅供查看，不会修改单据或确认状态。</p>
-  <DocumentReview v-if="selected" :key="selected" :id="selected" @close="selected=undefined"/>
+  <p class="note">按录入顺序从新到旧排列。编辑只修改单据基本信息，不改变明细。</p>
+  <DocumentReview v-if="selected" :key="selected.id" :id="selected.id" :edit="selected.edit"
+    @refresh="load(page)" @close="selected=undefined"/>
 </main>
 </template>
 <style scoped>
@@ -110,6 +114,7 @@ td:first-child,td:nth-child(2){white-space:normal;overflow-wrap:anywhere;min-wid
 td small{display:block;margin-top:3px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 tbody tr{cursor:pointer}
+.edit{margin-right:14px;min-height:40px}
 @media(max-width:760px){
   .filters .el-input{width:100%;max-width:none}
   .filters .el-select{min-width:96px}
