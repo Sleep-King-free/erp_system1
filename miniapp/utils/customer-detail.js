@@ -93,7 +93,7 @@ module.exports = function createDetail(request, wx) {
           data: { page, page_size: 20 },
         });
         if (this.disposed) return;
-        if (!result || !Array.isArray(result.items) || !Number.isInteger(result.total) || result.total < 0 ||
+        if (!result || !Array.isArray(result.items) || !Number.isSafeInteger(result.total) || result.total < 0 ||
             result.page !== page || result.page_size !== 20 || result.items.length > result.page_size) {
           throw new Error('订单数据返回异常，请重试');
         }
@@ -103,11 +103,14 @@ module.exports = function createDetail(request, wx) {
           if (!item || item.customer_id !== Number(this.customerId) || !Number.isInteger(item.id)) {
             throw new Error('订单与客户不匹配，请重试');
           }
-          if (seen.has(item.id)) throw new Error('订单列表已变化，请下拉刷新');
           seen.add(item.id);
         }
-        if (seen.size > result.total || (!result.items.length && seen.size < result.total)) {
-          throw new Error('订单数量异常，请下拉刷新');
+        const expected = Math.min(result.page_size, result.total - previous.length);
+        if ((page > 1 && result.total !== this.data.orderTotal) ||
+            result.items.length !== expected || seen.size !== previous.length + result.items.length) {
+          // 只重置订单分页，宽屏会话也能直接重试，无需刷新客户资料。
+          this.setData({ orders: [], orderPage: 0, orderTotal: 0, ordersFinished: false });
+          throw new Error('订单列表已变化或返回不完整，请从第一页重新加载');
         }
         const incoming = result.items.map((item) => ({
           id: item.id,
@@ -117,7 +120,7 @@ module.exports = function createDetail(request, wx) {
         }));
         const orders = previous.concat(incoming);
         this.setData({ orders, orderPage: page, orderTotal: result.total,
-          ordersFinished: orders.length >= result.total || incoming.length === 0 });
+          ordersFinished: orders.length === result.total });
       } catch (error) {
         if (!this.disposed) this.setData({ orderError: error.message || '订单加载失败，请重试' });
       } finally { if (!this.disposed) this.setData({ orderLoading: false }); }

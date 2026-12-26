@@ -170,7 +170,7 @@
     </view>
     <view class="order-state" wx:if="{{orderLoading}}">正在加载订单…</view>
     <view class="order-state" wx:elif="{{orderError}}">
-      <view>{{orderError}}</view><button class="retry" bindtap="moreOrders">重试订单查询</button>
+      <view>{{orderError}}</view><button class="retry" bindtap="moreOrders">{{orderPage > 0 ? '重试当前页' : '重新加载订单'}}</button>
     </view>
     <view class="order-state" wx:elif="{{orders.length === 0}}">暂无订单记录</view>
     <button class="more-orders" wx:elif="{{!ordersFinished}}" bindtap="moreOrders">加载更多</button>
