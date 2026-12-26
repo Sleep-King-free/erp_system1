@@ -13,6 +13,21 @@ server\.venv\Scripts\python.exe -B server\tools\sheet_demo\import_demo.py --expo
 
 第一条只在内存中校验和汇总。第二条在 server/build 下生成新的 sheet-demo-随机编号 目录，内含 index.html 和 demo.sqlite3。每次独立输出，不覆盖历史结果。脚本不自动清理文件。测试可在 server 目录用 Python 的 unittest discover 指定 tests 目录和 test_sheet_demo.py 文件。
 
+## 单据样张与核对方法
+
+以下 PNG 全部使用虚构数据。可在隔离环境选择图片进行识别，逐项对照[人工核对参考值](examples/answers.json)。实际识别会调用配置的模型，离线测试不调用模型。
+
+| 样张 | 预期结果 |
+| --- | --- |
+| [采购清单](examples/DEMO-PO01.png) | 对应 T001、T002 入库量。模拟采购价分别为 18.50、42.00 元，合计 1,950.00 元 |
+| [询价函](examples/DEMO-RF01.png) | 模拟询价 24 条灯条、4 台电源。单价、金额、合计均留空，不能补零 |
+| [整单送货](examples/DEMO-SO001.png) | SO001 对应 T007、T008，合计 1,200.00 元 |
+| [部分送货](examples/DEMO-SO008.png) | SO008 订购 12 条，本次 T018 实发 6 条，按 35 元计 210.00 元 |
+
+识别时核对类型、日期、单位名称、合计、品名、数量、单价和行金额。单号、规格、计量单位和备注按需人工补录。只有填写相同单号后再次入账才会触发单号冲突。
+
+在仓库根目录运行 `server\.venv\Scripts\python.exe -B server\tools\sheet_demo\documents.py` 可在 `server/build/documents-随机编号` 下新建四份可打印 HTML 和参考 JSON。命令不写业务库。PNG 使用浏览器按 1000 像素页面宽度、2 倍像素密度渲染，更新数据时需同步重新导出。离线回归检查样表、参考值、模拟入账、重读和重复单号，不衡量图片识别准确率。
+
 ## 三张表怎么对应
 
 | 样表 | 一行表示 | 关联规则 |

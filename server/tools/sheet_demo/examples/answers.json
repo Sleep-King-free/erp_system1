@@ -1,0 +1,102 @@
+[
+  {
+    "document_no": "DEMO-PO01",
+    "document_type": "采购清单",
+    "document_date": "2026-12-01",
+    "partner_name": "模拟供应商·青禾光电",
+    "total_amount": "1950.00",
+    "status": "PENDING",
+    "items": [
+      {
+        "product_name": "嵌入式筒灯",
+        "spec": "7W 暖白 3000K",
+        "unit": "只",
+        "quantity": "60",
+        "unit_price": "18.50",
+        "amount": "1110.00"
+      },
+      {
+        "product_name": "轨道射灯",
+        "spec": "12W 中性光 4000K",
+        "unit": "只",
+        "quantity": "20",
+        "unit_price": "42.00",
+        "amount": "840.00"
+      }
+    ],
+    "remark": "按规格分箱，请随货附质检单。"
+  },
+  {
+    "document_no": "DEMO-RF01",
+    "document_type": "询价函",
+    "document_date": "2026-12-12",
+    "partner_name": "模拟供应商·星浦照明",
+    "total_amount": null,
+    "status": "PENDING",
+    "items": [
+      {
+        "product_name": "线性灯条",
+        "spec": "1 米 24V",
+        "unit": "条",
+        "quantity": "24",
+        "unit_price": null,
+        "amount": null
+      },
+      {
+        "product_name": "恒压电源",
+        "spec": "60W 24V",
+        "unit": "台",
+        "quantity": "4",
+        "unit_price": null,
+        "amount": null
+      }
+    ],
+    "remark": "请分别报价，并注明交货周期。"
+  },
+  {
+    "document_no": "DEMO-SO001",
+    "document_type": "送货单",
+    "document_date": "2026-12-03",
+    "partner_name": "模拟客户 101",
+    "total_amount": "1200.00",
+    "status": "PENDING",
+    "items": [
+      {
+        "product_name": "嵌入式筒灯",
+        "spec": "7W 暖白 3000K",
+        "unit": "只",
+        "quantity": "20",
+        "unit_price": "28.50",
+        "amount": "570.00"
+      },
+      {
+        "product_name": "轨道射灯",
+        "spec": "12W 中性光 4000K",
+        "unit": "只",
+        "quantity": "10",
+        "unit_price": "63.00",
+        "amount": "630.00"
+      }
+    ],
+    "remark": "关联订单 SO001，按本次实发数量签收。"
+  },
+  {
+    "document_no": "DEMO-SO008",
+    "document_type": "送货单",
+    "document_date": "2026-12-20",
+    "partner_name": "模拟客户 101",
+    "total_amount": "210.00",
+    "status": "PENDING",
+    "items": [
+      {
+        "product_name": "线性灯条",
+        "spec": "1 米 24V",
+        "unit": "条",
+        "quantity": "6",
+        "unit_price": "35.00",
+        "amount": "210.00"
+      }
+    ],
+    "remark": "关联订单 SO008，按本次实发数量签收。"
+  }
+]
