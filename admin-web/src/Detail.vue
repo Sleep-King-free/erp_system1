@@ -5,7 +5,7 @@ const props=defineProps<{customer:Customer}>()
 defineEmits(['close'])
 const id=props.customer.id
 const chats=ref<Chat[]>([]),orders=ref<Order[]>([]),total=ref(0),page=ref(0)
-const chatError=ref(''),orderError=ref(''),loadingChat=ref(true),loadingOrders=ref(true)
+const chatError=ref(''),orderError=ref(''),loadingChat=ref(true),loadingOrders=ref(false)
 const keyword=ref(''),chatPage=ref(1)
 const chatPageSize=10
 const matches=computed(()=>{
@@ -24,15 +24,21 @@ async function readChat(){
   finally{loadingChat.value=false}
 }
 async function readOrders(){
+  if(loadingOrders.value || (page.value>0 && orders.value.length>=total.value)) return
   loadingOrders.value=true;orderError.value=''
   try{
     const params={page:page.value+1,page_size:20}
     const {data}=await api.get<{items:Order[],total:number,page:number,page_size:number}>('/customers/'+id+'/orders',{params})
-    if(!Array.isArray(data.items)||data.items.some(r=>!r || r.customer_id!==id || !Number.isInteger(r.id))) throw Error('订单与客户不匹配')
+    if(!Array.isArray(data?.items)||data.items.some(r=>!r || r.customer_id!==id || !Number.isInteger(r.id))) throw Error('订单与客户不匹配')
     const ids=new Set([...orders.value,...data.items].map(r=>r.id))
-    if(data.page!==params.page || data.page_size!==params.page_size || data.items.length>params.page_size ||
-      !Number.isInteger(data.total) || ids.size>data.total || (!data.items.length && ids.size<data.total) ||
-      ids.size!==orders.value.length+data.items.length) throw Error('订单列表已变化，请关闭详情后重新打开。')
+    const expected=Math.min(params.page_size,data.total-orders.value.length)
+    if(data.page!==params.page || data.page_size!==params.page_size ||
+      !Number.isSafeInteger(data.total) || (page.value>0 && data.total!==total.value) ||
+      data.items.length!==expected || ids.size!==orders.value.length+data.items.length){
+      // 偏移分页出现重复或缺口后，继续请求同一页无法恢复完整列表。
+      orders.value=[];total.value=0;page.value=0
+      throw Error('订单列表已变化或返回不完整，请从第一页重新加载。')
+    }
     orders.value.push(...data.items);total.value=data.total;page.value++
   }catch(e){orderError.value=message(e)}
   finally{loadingOrders.value=false}
@@ -46,7 +52,7 @@ onMounted(()=>{void readOrders();void readChat()})
 <dt>行业</dt><dd>{{customer.industry||'未填写'}}</dd><dt>来源</dt><dd>{{customer.source||'未填写'}}</dd><dt>业务员编号</dt><dd>#{{customer.owner_id}}</dd></dl>
 <h3>订单记录</h3>
 <div v-for="o in orders" :key="o.id" class="record"><strong style="float:right">¥ {{Number(o.amount).toFixed(2)}}</strong>{{o.order_date}} · {{o.sales_name||'#'+o.sales_id}}</div>
-<p v-if="orderError" class="err">{{orderError}} <button @click="readOrders">重试</button></p>
+<p v-if="orderError" role="alert" class="err">{{orderError}} <button class="link" @click="readOrders">{{page?'重试当前页':'重新加载订单'}}</button></p>
 <p v-else-if="loadingOrders">读取中…</p><p v-else-if="!total" class="note">暂无订单记录</p>
 <el-button v-else-if="orders.length<total" @click="readOrders">加载更多</el-button>
 <h3>聊天记录</h3>
